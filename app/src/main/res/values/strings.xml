@@ -8,6 +8,13 @@
     <string name="action_failed">Action failed</string>
     <string name="add_repository">Add repository</string>
     <string name="address">Address</string>
+    <string name="clear_filter">Clear filter</string>
+    <string name="clear_all_filters">Clear every filter</string>
+    <string name="clear_search">Clear the search text</string>
+    <string name="filter_all">All</string>
+    <string name="choose_category">Choose a category</string>
+    <string name="sister_apps">Sister apps</string>
+    <string name="sister_apps_help">族 shows only the sister apps: the 白い熊 apps, whether installed or listed in one of your repositories.</string>
     <string name="all_applications">All apps</string>
     <string name="all_applications_up_to_date">All your apps are up-to-date</string>
     <string name="already_exists">Already exists</string>

@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- focusableInTouchMode: the search field must not take the focus when the screen opens. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:focusableInTouchMode="true"
     android:orientation="vertical">
+
+    <com.looker.droidify.jinsoningen.JinsoningenSearchField
+        android:id="@+id/search_field"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"
@@ -11,41 +19,13 @@
         android:layout_height="48dp"
         android:background="@android:color/transparent" />
 
-    <FrameLayout
-        android:id="@+id/section_layout"
+    <com.looker.droidify.jinsoningen.JinsoningenFilterRow
+        android:id="@+id/filter_row"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:background="?android:attr/selectableItemBackground">
-
-        <LinearLayout
-            android:id="@+id/section_change"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            tools:ignore="UselessParent">
-
-            <TextView
-                android:id="@+id/section_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:textSize="16sp" />
-
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/section_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="20dp"
-                android:src="@drawable/ic_arrow_down"
-                tools:ignore="ContentDescription" />
-        </LinearLayout>
-    </FrameLayout>
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/sync_state"

@@ -76,6 +76,9 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
 
     private var searchQuery: String = ""
 
+    // shiroikuma fork: the 族 filter, held by the tabs screen for all three lists.
+    private var sistersOnly = false
+
     private var progress = AppListProgress()
 
     /** Packages whose file is downloaded and whose install the installer has not claimed yet. */
@@ -125,9 +128,15 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         layoutManagerState = savedInstanceState?.getParcelableCompat(STATE_LAYOUT_MANAGER)
+        // shiroikuma fork: the pager creates a page only when its neighbour is opened, so a page
+        // asks for what narrows the lists instead of having missed being told.
+        (parentFragment as? TabsFragment)?.let {
+            searchQuery = it.searchQuery
+            sistersOnly = it.sistersOnly
+        }
         mainActivity.cursorOwner.attach(
             callback = this,
-            request = viewModel.state.value.toRequest(source, searchQuery),
+            request = viewModel.state.value.toRequest(source, searchQuery, sistersOnly),
         )
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -140,7 +149,7 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
                     viewModel.state.collect {
                         mainActivity.cursorOwner.attach(
                             callback = this@AppListFragment,
-                            request = it.toRequest(source, searchQuery),
+                            request = it.toRequest(source, searchQuery, sistersOnly),
                         )
                     }
                 }
@@ -223,9 +232,10 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
 
     override fun onCursorData(request: CursorOwner.Request, cursor: Cursor?) {
         appListAdapter.cursor = cursor
+        if (cursor != null) (parentFragment as? TabsFragment)?.onListLoaded(source, cursor.count)
         appListAdapter.emptyText = when {
             cursor == null -> ""
-            searchQuery.isNotEmpty() -> {
+            searchQuery.isNotEmpty() || sistersOnly -> {
                 getString(stringRes.no_matching_applications_found)
             }
 
@@ -246,7 +256,17 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
             searchQuery = newSearchQuery
             mainActivity.cursorOwner.attach(
                 callback = this,
-                request = viewModel.state.value.toRequest(source, searchQuery),
+                request = viewModel.state.value.toRequest(source, searchQuery, sistersOnly),
+            )
+        }
+    }
+
+    fun setSistersOnly(newSistersOnly: Boolean) {
+        if (view != null && sistersOnly != newSistersOnly) {
+            sistersOnly = newSistersOnly
+            mainActivity.cursorOwner.attach(
+                callback = this,
+                request = viewModel.state.value.toRequest(source, searchQuery, sistersOnly),
             )
         }
     }

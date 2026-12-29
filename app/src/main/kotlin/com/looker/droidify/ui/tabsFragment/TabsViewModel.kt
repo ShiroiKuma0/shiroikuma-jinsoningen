@@ -12,9 +12,12 @@ import com.looker.droidify.ui.tabsFragment.TabsFragment.BackAction
 import com.looker.droidify.utility.common.extension.asStateFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -47,18 +50,28 @@ class TabsViewModel @Inject constructor(
     }.catch { it.printStackTrace() }
         .asStateFlow(emptyList())
 
-    val isSearchActionItemExpanded = MutableStateFlow(false)
+    // shiroikuma fork: the 族 filter, and the totals the search field shows beside what is found.
+    val sistersOnly = savedStateHandle.getStateFlow(STATE_SISTERS_ONLY, false)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val totals: StateFlow<Database.ProductAdapter.Totals?> = settingsRepository
+        .get { ignoreSignature }
+        .flatMapLatest { Database.ProductAdapter.getTotalsStream(it) }
+        .catch { it.printStackTrace() }
+        .asStateFlow(null)
+
+    val hasSearchText = MutableStateFlow(false)
 
     val showSections = MutableStateFlow(false)
 
     val backAction = combine(
         currentSection,
-        isSearchActionItemExpanded,
+        hasSearchText,
         showSections,
-    ) { currentSection, isSearchActionItemExpanded, showSections ->
+    ) { currentSection, hasSearchText, showSections ->
         when {
             currentSection != ProductItem.Section.All -> BackAction.ProductAll
-            isSearchActionItemExpanded -> BackAction.CollapseSearchView
+            hasSearchText -> BackAction.ClearSearch
             showSections -> BackAction.HideSections
             else -> BackAction.None
         }
@@ -66,6 +79,10 @@ class TabsViewModel @Inject constructor(
 
     fun setSection(section: ProductItem.Section) {
         savedStateHandle[STATE_SECTION] = section
+    }
+
+    fun setSistersOnly(sistersOnly: Boolean) {
+        savedStateHandle[STATE_SISTERS_ONLY] = sistersOnly
     }
 
     fun setSortOrder(sortOrder: SortOrder) {
@@ -81,5 +98,6 @@ class TabsViewModel @Inject constructor(
 
     companion object {
         private const val STATE_SECTION = "section"
+        private const val STATE_SISTERS_ONLY = "sistersOnly"
     }
 }
