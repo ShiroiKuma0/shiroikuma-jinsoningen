@@ -3,13 +3,17 @@
 Everything this fork adds on top of stock [Droid-ify](https://github.com/Droid-ify/client).
 Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 
+## Unreleased
+
+Nothing yet.
+
 ## 0.7.8+001 — 2026-09-13
 
 Built on upstream **`v0.7.8`** (the previous base was `v0.7.7`). A sync release with no new fork
 feature. Upstream's own notes list four fixes; the one that mattered here was the Material You
 rewrite, which rebuilt the exact function the fork's theme diversion lives in.
 
-### What upstream brings
+### Upstream Droid-ify v0.7.8
 
 - **Material You is a runtime overlay now.** The three `Theme.Main.Dynamic*` styles lose their ~90
   hand-mapped `system_accent` / `system_neutral` colours and become empty aliases of the plain
@@ -49,7 +53,7 @@ rewrite, which rebuilt the exact function the fork's theme diversion lives in.
   `notify.yml`, and `release_build.yml` attaches the store changelog. Nine Weblate commits and a
   README/banner redesign round it out.
 
-### What the fork had to port
+### 白い熊 人造人間
 
 - **The house theme must skip the overlay.** Upstream's new `applyTheme(theme, dynamicTheme)` has
   the exact name and signature of the fork's, and with dynamic colours on it would lay the
@@ -86,7 +90,7 @@ Built on upstream **`v0.7.7`** (the previous base was `v0.7.6`). A sync release 
 feature — but not a quiet one either: upstream rewrote the exact code the fork's "Update all" work
 sat on, so that patch had to be ported rather than replayed.
 
-### What upstream brings
+### Upstream Droid-ify v0.7.7
 
 - **A scrollbar replaces the scroll-up FAB.** A new hand-written `RecyclerFastScroller` draws a
   draggable thumb on every list, and the floating "scroll to top" button is deleted. The FAB slot in
@@ -115,7 +119,7 @@ sat on, so that patch had to be ported rather than replayed.
 - Repository governance that never reaches this fork: a code of conduct, a rewritten contributing
   guide, redesigned issue templates, and a release PAT in upstream's own CI.
 
-### What the fork had to port
+### 白い熊 人造人間
 
 - **The per-row progress plumbing survives untouched.** `installStates`, `downloadState` and
   `downloadConnection` are about downloads and installs, not about syncing, so they stay on
@@ -290,7 +294,7 @@ Built on upstream **`v0.7.6`** (the previous base was `v0.7.5`). A sync release,
 one: upstream's headline feature shipped with its success path unfinished, and its new button
 arrived outside the fork's theming, so both are fixed here.
 
-### What upstream brings
+### Upstream Droid-ify v0.7.6
 
 - **Add a repository by scanning a QR code.** The repository screen gains a second, smaller button
   above "Add repository" that opens a camera scanner. This pulls in QuickieFOSS — a camera-based,
@@ -312,7 +316,7 @@ arrived outside the fork's theming, so both are fixed here.
   scanner needs it), the FAB inset helper takes a size rather than a boolean, and upstream replaced
   its own `update.sh` release script with `release.sh`.
 
-### What the fork adds on top
+### 白い熊 人造人間
 
 - **A scanned QR code now actually opens the add-repository editor.** Upstream built the editor
   fragment on a successful scan and then threw it away without ever showing it, so scanning a valid
@@ -346,7 +350,7 @@ preview, so there is little chrome to clash.
 Built on upstream **`v0.7.5`** (the previous base was `v0.7.4`). This is a sync release: it carries
 upstream's new work and the fork's own patches re-landed on top of it. No fork feature changed.
 
-### What upstream brings
+### Upstream Droid-ify v0.7.5
 
 - **Networking moved from Ktor to plain OkHttp.** `KtorDownloader` became `OkHttpDownloader`, the
   header builders became okhttp's own `Headers`, and image loading switched to Coil's OkHttp
@@ -369,7 +373,7 @@ upstream's new work and the fork's own patches re-landed on top of it. No fork f
   scheduling moved into `SyncService`, and an allocation pass went over the tab, repo-edit and
   app-detail code.
 
-### What the fork had to re-land
+### 白い熊 人造人間
 
 - **Our User-Agent survived the OkHttp rewrite.** Upstream replaced the whole HTTP-client provider,
   so the identity had to move from Ktor's `UserAgent` plugin into the new request interceptor; the
