@@ -8,12 +8,11 @@ with upstream.
 This repo (`ShiroiKuma0/shiroikuma-jinsoningen`) is a real GitHub fork of `Droid-ify/client`. We track
 upstream **release tags** on `main` and layer our customizations on `custom`.
 
-## Read this first
+## Sync, commit and release
 
-Before any work, read **`.claude/skills/build-apk/SKILL.md`** (canonical build + delivery) and
-**`.claude/skills/upstream-new-version/SKILL.md`** (upstream sync + rebase, with the mandatory
-proceed-gated upstream-changes table). Publishing a release uses the **global** `/publish-version`
-skill — this repo has no local copy. `CHANGELOG.md` is the exhaustive record of what the fork adds.
+The global skills “up”, “c” and “p” do this repository’s upstream sync, commit and release, with
+its facts in `~/.claude/skills/up/repos/shiroikuma-jinsoningen.md`. `CHANGELOG-shiroikuma.md` is the
+exhaustive record of what the fork adds.
 
 ## Fork workflow — READ THIS FIRST
 
@@ -40,8 +39,8 @@ apply here — we use the plain `+NNN` versionName.
 | namespace (R/BuildConfig pkg) | `com.looker.droidify` (**never rename**) | `app/build.gradle.kts` |
 | App label | `白い熊 人造人間` | `application_name` in `app/src/main/res/values/strings.xml` |
 | App icon | black-yellow traced line-art (yellow `#FFFF00` on black) | `design/…icon.svg` → `drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `values/ic_launcher_background.xml`, `mipmap-*/`, `ic_launcher-playstore.png` |
-| Version tail | `versionName = "<upstream>+NNN"`, `versionCode = <upstream code>*10000+N` | `app/build.gradle.kts` fork blocks |
-| `BuildConfig.VERSION_NAME` | our fork version (`0.7.8+001`) — AGP generates it from `defaultConfig.versionName`, so no `buildConfigField` of our own since `v0.7.8` | `app/build.gradle.kts` → `defaultConfig`; read by `di/NetworkModule.kt` |
+| Version tail | `versionName = "<upstream>+NNN"`, `versionCode = FORK_VERSION_CODE` | `app/build.gradle.kts` fork blocks |
+| `BuildConfig.VERSION_NAME` | our fork version (`<upstream>+NNN`) — AGP generates it from `defaultConfig.versionName`, so no `buildConfigField` of our own since `v0.7.8` | `app/build.gradle.kts` → `defaultConfig`; read by `di/NetworkModule.kt` |
 | Signing | gitignored `keystore.properties` → `~/.android-keystores/shiroikuma-jinsoningen.jks` (alias `jinsoningen`) | `app/build.gradle.kts` |
 | House theme | `Theme.Main.Jinsoningen` for every theme choice except Light | `values/jinsoningen_theme.xml`, `datastore/extension/Preferences.kt` |
 | Toolbar cog | tap → Settings, long-press → the UI page | `ui/tabsFragment/TabsFragment.kt`, `drawable/ic_settings.xml`, `values/ids.xml` |
@@ -55,14 +54,16 @@ apply here — we use the plain `+NNN` versionName.
   multiply/append, so a rebase brings the new base in automatically. **Never hand-edit those two
   literals.** The Settings version row reads the installed package's `versionName` (upstream, `v0.7.8`),
   which is ours too.
-- `BUILD_NUMBER` (in `gradle.properties`) is our per-build `N`:
-  `versionName = "<upstream name>+<N zero-padded to 3>"` (e.g. `0.7.8+001`),
-  `versionCode = <upstream code> * 10000 + N` (plain integer, e.g. `7800001`).
-  The `buildFork` task bumps `BUILD_NUMBER` after every successful build; `/upstream-new-version`
-  resets it to `1` on every sync, so `+N` always reads as "our Nth build on this upstream base".
+- `BUILD_NUMBER` (in `gradle.properties`) is our per-build counter `N`:
+  `versionName = "<upstream name>+<N zero-padded to 3>"` (e.g. `0.7.8+002`).
+  `FORK_VERSION_CODE` (same file) is the plain `versionCode` of the next build, one higher with
+  every build and never computed from anything (`7800002`).
+  The `buildFork` task bumps both after every successful build. The counter restarts at `+000` on
+  every new upstream base, done by the “up” skill, so `+N` always reads as "our Nth build on this
+  upstream base".
 - APK: `shiroikuma-jinsoningen_<versionName>.apk`, copied to `~/tmp/`. **No ABI suffix** — the app has
   no native code, so the APK is universal. The versionName contains no `_`, so the
-  `shiroikuma-jinsoningen_*.apk` globs in `/adb-push`, `/scp` and `/publish-version` still resolve.
+  `shiroikuma-jinsoningen_*.apk` globs in `/adb-push` and `/scp` still resolve.
 
 ### Build commands
 
@@ -198,7 +199,7 @@ On a knob change the UI state fires its listener, and `MainActivity` calls
   the release build and both release notifiers fired on every tag we push and failed instantly —
   the fork holds none of upstream's secrets (`KEY_BASE64`, `MASTODON_TOKEN`, `TELEGRAM_BOT_TOKEN`),
   so each release sent three failure mails. We build and sign locally with `buildFork`.
-  **A rebase will conflict here**: when upstream edits one of those files `/upstream-new-version`
+  **A rebase will conflict here**: when upstream edits one of those files `/up`
   reports `deleted by us / modified by them` — resolve with `git rm <file>`, never by restoring it.
   Re-enabling one takes both the `.yml` back and `gh workflow enable "<name>"`.
 
@@ -210,7 +211,7 @@ On a knob change the UI state fires its listener, and `MainActivity` calls
 - Categories: `ui`, `settings`, `repositories`, `custom_buttons`, `fonts` — all on by default.
   Settings restore goes through upstream's own `SettingsRepository.import`, so its merge semantics
   stay upstream's; repositories serialise through upstream's Jackson helpers with ids stripped.
-- The panel is the **Kōjiki sheet format** with the **ArcaneChat button bar**; the folder box and
+- The panel is the **Kōjiki sheet format** with the **ArcaneChat button bar**; the directory box and
   the UI page's summary row are **red until a directory is set**.
 - On success the result dialog closes the whole chain (dialog → panel → UI page); failures leave
   the panel open. Import offers "Restart now" / "Later".
@@ -259,10 +260,6 @@ third-party attribution, not upstream's own branding.
 
 - **Build proactively** after any coherent code change — never ask "shall I build?" — and deliver via
   the global `/after-build` skill. Delivery goes to exactly ONE target.
-- **Never commit/push unprompted.** Wait for 白い熊's explicit "Push". `custom` is rebased on every
-  upstream sync, so after a sync it pushes with `git push --force-with-lease origin custom`.
-- **`/upstream-new-version` must show the proceed-gated upstream-changes table before rebasing.**
-  This is a standing requirement, not a nicety — see the skill.
 - **Never rename the `com.looker.droidify` namespace.** Only `applicationId` differs; renaming would
   make every rebase a mass-conflict.
 - `keystore.properties`, `*.jks` and `local.properties` are gitignored — never commit them.
@@ -276,12 +273,12 @@ third-party attribution, not upstream's own branding.
   parts and stay.
 - **Nothing alarmist.** Upstream's red battery-optimisation banner was removed (白い熊, 2026-08-04);
   the prompt lives on as a quiet **Background access** row in the UI page. Reserve `warnColor` for
-  things that genuinely warrant it — an unset backup folder, a failed export.
+  things that genuinely warrant it — an unset backup directory, a failed export.
 
 ## Releases so far
 
-Tags carry no leading `v` and the counter is zero-padded. The `+NNN` counter restarts at `001` on
-every upstream sync, so the base changes down this table.
+Tags carry no leading `v` and the counter is zero-padded. The `+NNN` counter restarts at `+000` on
+every new upstream base, so the base changes down this table.
 
 | Tag | Base | What it added |
 | --- | --- | --- |
