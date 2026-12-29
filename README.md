@@ -8,12 +8,13 @@
 
 A fork of [Droid-ify](https://github.com/Droid-ify/client) with **major additions**: a full
 black-yellow theming page with live previews, imported fonts, a category backup with an automation
-contract that can restore the app's data onto a wiped phone, updates you can watch happen, and a
+contract that can restore the app's data onto a wiped phone, a search field and filter row that say
+what they show, updates you can watch happen, and a
 Shizuku installer that prefers our own Shizuku.
 
 Installs **side-by-side** with Droid-ify (app id `shiroikuma.jinsoningen`).
 
-**📥 Latest release: [`0.7.8+001`](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases)
+**📥 Latest release: [`0.7.8+004`](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases)
 
 </div>
 
@@ -56,7 +57,7 @@ A category ZIP — the UI knobs, app settings, repositories, custom app-detail b
 export never leaves something that looks like a backup. Import merges per key and skips categories
 the archive doesn't carry.
 
-The panel is the Kōjiki sheet: one bordered box, the backup folder as its own box (red until it is
+The panel is the Kōjiki sheet: one bordered box, the backup directory as its own box (red until it is
 set), the newest backup found there shown the moment it opens, a bold **Select all** over the
 checklist, and an ArcaneChat button bar — Cancel alone on the left, Import and Export grouped right,
 all fully round pills.
@@ -94,6 +95,18 @@ styling by changing one import.
 And the launcher icon is upstream's droid-head-and-download-arrow redrawn as stroke-only line-art,
 pure `#FFFF00` on black, traced at upstream's own stroke ratios so the silhouette still reads as the
 same app.
+
+---
+
+## 🔎 Search and filters in plain sight
+
+The search field is always there, above the tabs, with the count inside it — **found / total** — so
+a list never leaves you guessing how much of it you are seeing.
+
+Under the tabs, one row shows what narrows the list. **族** leaves only the sister apps, on Explore,
+Installed and Updates alike. Every filter that is on is a glowing token with its own ✕; with two or
+more, “✕ All” clears them together and leaves your search text alone. The button at the right opens
+the categories and counts the filters that are on.
 
 ---
 
@@ -139,10 +152,9 @@ differs. Renaming it would turn every upstream rebase into a mass conflict for n
 
 ## Versioning and branches
 
-`versionName` is upstream's version plus our build counter — `0.7.8+001` — and `versionCode` is
-upstream's code times 10 000 plus that counter (`780 × 10000 + 1 = 7800001`). The counter bumps on
-every build and resets to `001` on every upstream sync, so `+N` always reads as "our Nth build on
-this upstream base".
+`versionName` is upstream's version plus our build counter — `0.7.8+004`. The counter bumps on every
+build and restarts at `+000` on every new upstream base. `versionCode` is a plain number, one higher
+with every build and never reset (`7800004`).
 
 - **`custom`** — all our work; the default branch.
 - **`main`** — mirrors the upstream **release tag** we are based on (currently `v0.7.8`).
@@ -157,10 +169,9 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFork
 ```
 
 `buildFork` assembles the signed release, copies it to `~/tmp/` as
-`shiroikuma-jinsoningen_<version>.apk`, and bumps the build counter. Signing reads a gitignored
+`shiroikuma-jinsoningen_<version>.apk`, and bumps the build counter and the version code. Signing reads a gitignored
 `keystore.properties` at the repo root; without it the build still succeeds but the APK is unsigned.
-Gradle runs on JDK 21, while the build itself declares a JDK 17 toolchain that is downloaded on
-first use. The APK is universal — the app has no native code, so there are no ABI splits.
+Gradle runs on JDK 21, which also compiles the code. The APK is universal — the app has no native code, so there are no ABI splits.
 
 ## Licence
 

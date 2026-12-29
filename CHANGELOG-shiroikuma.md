@@ -3,7 +3,9 @@
 Everything this fork adds on top of stock [Droid-ify](https://github.com/Droid-ify/client).
 Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 
-## Unreleased
+## 0.7.8+004 — 2026-12-30
+
+Built on upstream **`v0.7.8`**, the same base as `0.7.8+001`; nothing new from upstream.
 
 ### 白い熊 人造人間
 
@@ -13,6 +15,9 @@ Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 - “✕ All” appears once two or more filters are on and clears them together; the search text stays.
 - The fold button at the right opens the category list as before, and its badge counts the filters that are on.
 - The search text now also reaches the Updates tab when that tab is opened after the text was typed.
+- The description of the UI page's row in Settings is translated into Japanese; it was the last string without a translation. “Clear filter” is reworded there to match the new row.
+- The version code is a plain number that rises by one with every build (`7800004`), no longer computed from upstream's code, and a build refuses to overwrite an existing APK.
+- The fork has its first unit tests: the 族 query and the totals, the search field and filter row, and the main screen driven through search, 族, the tabs and back.
 - Not yet: the fold-under with its groups, drag, pins and two sizes, and the “Filters” section on the UI page.
 
 ## 0.7.8+001 — 2026-09-13
