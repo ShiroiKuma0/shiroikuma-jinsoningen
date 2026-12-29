@@ -6,6 +6,7 @@ import androidx.fragment.app.Fragment
 import androidx.loader.app.LoaderManager
 import androidx.loader.content.Loader
 import com.looker.droidify.datastore.model.SortOrder
+import com.looker.droidify.jinsoningen.JinsoningenSisterApps
 import com.looker.droidify.model.ProductItem
 import java.util.concurrent.ConcurrentHashMap
 
@@ -18,18 +19,21 @@ class CursorOwner : Fragment(), LoaderManager.LoaderCallbacks<Cursor> {
             val section: ProductItem.Section,
             val order: SortOrder,
             val skipSignatureCheck: Boolean = false,
+            val sistersOnly: Boolean = false,
         ) : Request(1)
 
         data class Installed(
             val searchQuery: String,
             val order: SortOrder,
             val skipSignatureCheck: Boolean = false,
+            val sistersOnly: Boolean = false,
         ) : Request(2)
 
         data class Updates(
             val searchQuery: String,
             val order: SortOrder,
             val skipSignatureCheck: Boolean = false,
+            val sistersOnly: Boolean = false,
         ) : Request(3)
 
         data object Repositories : Request(4)
@@ -89,6 +93,7 @@ class CursorOwner : Fragment(), LoaderManager.LoaderCallbacks<Cursor> {
                             order = request.order,
                             signal = it,
                             skipSignatureCheck = request.skipSignatureCheck,
+                            sisterPackages = sisterPackages(request.sistersOnly),
                         )
 
                 is Request.Installed ->
@@ -101,6 +106,7 @@ class CursorOwner : Fragment(), LoaderManager.LoaderCallbacks<Cursor> {
                             order = request.order,
                             signal = it,
                             skipSignatureCheck = request.skipSignatureCheck,
+                            sisterPackages = sisterPackages(request.sistersOnly),
                         )
 
                 is Request.Updates ->
@@ -113,12 +119,17 @@ class CursorOwner : Fragment(), LoaderManager.LoaderCallbacks<Cursor> {
                             order = request.order,
                             signal = it,
                             skipSignatureCheck = request.skipSignatureCheck,
+                            sisterPackages = sisterPackages(request.sistersOnly),
                         )
 
                 is Request.Repositories -> Database.RepositoryAdapter.query(it)
             }
         }
     }
+
+    /** shiroikuma fork: null while 族 is off. Called on the loader's thread. */
+    private fun sisterPackages(sistersOnly: Boolean): Set<String>? =
+        if (sistersOnly) JinsoningenSisterApps.installed(requireContext()) else null
 
     override fun onLoadFinished(loader: Loader<Cursor>, data: Cursor?) {
         val activeRequest = activeRequests[loader.id]

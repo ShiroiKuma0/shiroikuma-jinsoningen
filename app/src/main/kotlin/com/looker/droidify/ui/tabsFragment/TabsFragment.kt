@@ -14,7 +14,6 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.widget.SearchView
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -36,6 +35,7 @@ import com.looker.droidify.databinding.TabsToolbarBinding
 import com.looker.droidify.datastore.extension.sortOrderName
 import com.looker.droidify.datastore.model.SortOrder
 import com.looker.droidify.datastore.model.supportedSortOrders
+import com.looker.droidify.jinsoningen.JinsoningenFilterRow
 import com.looker.droidify.model.ProductItem
 import com.looker.droidify.service.Connection
 import com.looker.droidify.service.SyncService
@@ -50,12 +50,10 @@ import com.looker.droidify.utility.common.sdkAbove
 import com.looker.droidify.utility.extension.mainActivity
 import com.looker.droidify.utility.extension.resources.sizeScaled
 import com.looker.droidify.widget.DividerConfiguration
-import com.looker.droidify.widget.FocusSearchView
 import com.looker.droidify.widget.StableRecyclerAdapter
 import com.looker.droidify.widget.addDivider
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import com.looker.droidify.R.string as stringRes
 
@@ -64,7 +62,7 @@ class TabsFragment : ScreenFragment() {
 
     enum class BackAction {
         ProductAll,
-        CollapseSearchView,
+        ClearSearch,
         HideSections,
         None,
     }
@@ -75,21 +73,26 @@ class TabsFragment : ScreenFragment() {
     private val viewModel: TabsViewModel by viewModels()
 
     companion object {
-        private const val STATE_SEARCH_FOCUSED = "searchFocused"
         private const val STATE_SEARCH_QUERY = "searchQuery"
         private const val STATE_SHOW_SECTIONS = "showSections"
     }
 
     private class Layout(view: TabsToolbarBinding) {
+        val searchField = view.searchField
         val tabs = view.tabs
-        val sectionLayout = view.sectionLayout
-        val sectionChange = view.sectionChange
-        val sectionName = view.sectionName
-        val sectionIcon = view.sectionIcon
+        val filterRow = view.filterRow
     }
 
+    // shiroikuma fork: what the filter row and the search field show, kept to redraw them.
+    private var currentSection: ProductItem.Section = ProductItem.Section.All
+    private var currentSortOrder: SortOrder = SortOrder.UPDATED
+    private var hasSections = false
+    private val foundCounts = mutableMapOf<AppListFragment.Source, Int>()
+
+    private val currentSource: AppListFragment.Source
+        get() = AppListFragment.Source.entries[viewPager?.currentItem ?: 0]
+
     private var favouritesItem: MenuItem? = null
-    private var searchMenuItem: MenuItem? = null
     private var sortOrderMenu: Pair<MenuItem, List<MenuItem>>? = null
     private var syncRepositoriesMenuItem: MenuItem? = null
     private var layout: Layout? = null
@@ -108,14 +111,18 @@ class TabsFragment : ScreenFragment() {
                         it.getChildAt(index)!!.isEnabled = !value
                     }
                 }
-                layout?.sectionIcon?.scaleY = if (value) -1f else 1f
+                updateFilterRow()
                 if (((sectionsList?.parent as? View)?.height ?: 0) > 0) {
                     animateSectionsList()
                 }
             }
         }
 
-    private var searchQuery = ""
+    /** Read by the pages as they are created — see [AppListFragment.onViewCreated]. */
+    internal var searchQuery = ""
+        private set
+    internal val sistersOnly: Boolean get() = viewModel.sistersOnly.value
+
     private var pendingSearchQuery: String? = null
 
     private val syncConnection = Connection(
@@ -158,28 +165,6 @@ class TabsFragment : ScreenFragment() {
 
         mainActivity.onToolbarCreated(toolbar)
         toolbar.title = getString(stringRes.application_name)
-        // Move focus from SearchView to Toolbar
-        toolbar.isFocusable = true
-
-        val searchView = FocusSearchView(toolbar.context).apply {
-            maxWidth = Int.MAX_VALUE
-            queryHint = getString(stringRes.search)
-            setOnQueryTextListener(
-                object : SearchView.OnQueryTextListener {
-                    override fun onQueryTextSubmit(query: String?): Boolean {
-                        clearFocus()
-                        return true
-                    }
-
-                    override fun onQueryTextChange(newText: String?): Boolean {
-                        if (isResumed) {
-                            setSearchQuery(newText)
-                        }
-                        return true
-                    }
-                },
-            )
-        }
 
         toolbar.menu.apply {
             if (!Huawei.isHuaweiEmui) {
@@ -187,26 +172,6 @@ class TabsFragment : ScreenFragment() {
                     setGroupDividerEnabled(true)
                 }
             }
-
-            searchMenuItem = add(0, R.id.toolbar_search, 0, stringRes.search)
-                .setIcon(toolbar.context.getMutatedIcon(R.drawable.ic_search))
-                .setActionView(searchView)
-                .setShowAsActionFlags(
-                    MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW,
-                )
-                .setOnActionExpandListener(
-                    object : MenuItem.OnActionExpandListener {
-                        override fun onMenuItemActionExpand(item: MenuItem): Boolean {
-                            viewModel.isSearchActionItemExpanded.value = true
-                            return true
-                        }
-
-                        override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
-                            viewModel.isSearchActionItemExpanded.value = false
-                            return true
-                        }
-                    },
-                )
 
             syncRepositoriesMenuItem = add(0, R.id.toolbar_sync, 0, stringRes.sync_repositories)
                 .setIcon(toolbar.context.getMutatedIcon(R.drawable.ic_sync))
@@ -285,6 +250,19 @@ class TabsFragment : ScreenFragment() {
         toolbarExtra.addView(tabsBinding.root)
         val layout = Layout(tabsBinding)
         this.layout = layout
+        layout.searchField.query = searchQuery
+        layout.searchField.onQueryChange = { query ->
+            if (query != searchQuery) setSearchQuery(query)
+        }
+        layout.filterRow.onSistersClick = { viewModel.setSistersOnly(!sistersOnly) }
+        layout.filterRow.onFoldClick = {
+            if (hasSections && currentSource.sections) showSections = !showSections
+        }
+        layout.filterRow.onClearAll = {
+            viewModel.setSistersOnly(false)
+            viewModel.setSection(ProductItem.Section.All)
+            viewModel.setSortOrder(SortOrder.UPDATED)
+        }
 
         showSections = (savedInstanceState?.getByte(STATE_SHOW_SECTIONS)?.toInt() ?: 0) != 0
 
@@ -319,6 +297,15 @@ class TabsFragment : ScreenFragment() {
                 }
                 launch {
                     viewModel.currentSection.collect(::updateSection)
+                }
+                launch {
+                    viewModel.sistersOnly.collect { sistersOnly ->
+                        updateFilterRow()
+                        productFragments.forEach { it.setSistersOnly(sistersOnly) }
+                    }
+                }
+                launch {
+                    viewModel.totals.collect { updateCounts() }
                 }
                 launch {
                     viewModel.allowHomeScreenSwiping.collect {
@@ -420,7 +407,6 @@ class TabsFragment : ScreenFragment() {
         super.onDestroyView()
 
         favouritesItem = null
-        searchMenuItem = null
         sortOrderMenu = null
         syncRepositoriesMenuItem = null
         layout = null
@@ -439,7 +425,6 @@ class TabsFragment : ScreenFragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
-        outState.putBoolean(STATE_SEARCH_FOCUSED, searchMenuItem?.actionView?.hasFocus() == true)
         outState.putString(STATE_SEARCH_QUERY, searchQuery)
         outState.putByte(STATE_SHOW_SECTIONS, if (showSections) 1 else 0)
     }
@@ -447,7 +432,6 @@ class TabsFragment : ScreenFragment() {
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
 
-        (searchMenuItem?.actionView as FocusSearchView).allowFocus = true
         if (needSelectUpdates) {
             // don't clear the flag here - let selectUpdatesInternal / pageChangeCallback manage it
             selectUpdatesInternal(false)
@@ -460,8 +444,8 @@ class TabsFragment : ScreenFragment() {
                 viewModel.setSection(ProductItem.Section.All)
             }
 
-            BackAction.CollapseSearchView -> {
-                searchMenuItem?.collapseActionView()
+            BackAction.ClearSearch -> {
+                layout?.searchField?.query = ""
             }
 
             BackAction.HideSections -> {
@@ -503,24 +487,78 @@ class TabsFragment : ScreenFragment() {
 
     private fun updateOrder(sortOrder: SortOrder) {
         sortOrderMenu!!.second[sortOrder.ordinal].isChecked = true
+        currentSortOrder = sortOrder
+        updateFilterRow()
+    }
+
+    /** shiroikuma fork: the filter row holds 族, then a token for each filter that is on. */
+    private fun updateFilterRow() {
+        val layout = layout ?: return
+        val source = currentSource
+        val section = currentSection.takeIf { source.sections }
+        val unfold = { showSections = !showSections }
+        val tokens = buildList {
+            if (section != null && section !is ProductItem.Section.All) {
+                add(
+                    JinsoningenFilterRow.Token(
+                        label = sectionLabel(section),
+                        onClear = { viewModel.setSection(ProductItem.Section.All) },
+                        onClick = unfold,
+                    ),
+                )
+            }
+            if (currentSortOrder != SortOrder.UPDATED) {
+                add(
+                    JinsoningenFilterRow.Token(
+                        label = requireContext().sortOrderName(currentSortOrder),
+                        onClear = { viewModel.setSortOrder(SortOrder.UPDATED) },
+                    ),
+                )
+            }
+        }
+        layout.filterRow.state = JinsoningenFilterRow.State(
+            sistersOnly = sistersOnly,
+            tokens = tokens,
+            baseLabel = section?.takeIf { it is ProductItem.Section.All }?.let(::sectionLabel),
+            canUnfold = source.sections && hasSections,
+            unfolded = showSections,
+        )
+    }
+
+    private fun sectionLabel(section: ProductItem.Section): String = when (section) {
+        is ProductItem.Section.All -> getString(stringRes.all_applications)
+        is ProductItem.Section.Category -> section.name
+        is ProductItem.Section.Repository -> section.name
+    }
+
+    internal fun onListLoaded(source: AppListFragment.Source, found: Int) {
+        foundCounts[source] = found
+        updateCounts()
+    }
+
+    private fun updateCounts() {
+        val source = currentSource
+        val total = viewModel.totals.value?.let {
+            when (source) {
+                AppListFragment.Source.AVAILABLE -> it.available
+                AppListFragment.Source.INSTALLED -> it.installed
+                AppListFragment.Source.UPDATES -> it.updates
+            }
+        }
+        layout?.searchField?.setCounts(foundCounts[source], total)
     }
 
     private fun updateSections(
         sectionsList: List<ProductItem.Section>,
     ) {
         sectionsAdapter?.sections = sectionsList
-        layout?.run {
-            sectionIcon.isVisible = sectionsList.any { it !is ProductItem.Section.All }
-            sectionLayout.setOnClickListener { showSections = isVisible && !showSections }
-        }
+        hasSections = sectionsList.any { it !is ProductItem.Section.All }
+        updateFilterRow()
     }
 
     private fun updateSection(section: ProductItem.Section) {
-        layout?.sectionName?.text = when (section) {
-            is ProductItem.Section.All -> getString(stringRes.all_applications)
-            is ProductItem.Section.Category -> section.name
-            is ProductItem.Section.Repository -> section.name
-        }
+        currentSection = section
+        updateFilterRow()
         productFragments.filter { it.source.sections }.forEach { it.setSection(section) }
     }
 
@@ -563,11 +601,7 @@ class TabsFragment : ScreenFragment() {
         if (query.isNullOrBlank()) return
 
         if (isResumed) {
-            val searchMenuItem = searchMenuItem!!
-            searchMenuItem.expandActionView()
-
-            val searchView = searchMenuItem.actionView as FocusSearchView
-            searchView.setQuery(query, true)
+            layout?.searchField?.query = query
         } else {
             pendingSearchQuery = query
         }
@@ -576,38 +610,11 @@ class TabsFragment : ScreenFragment() {
     private fun setSearchQuery(query: String?) {
         val newSearchQuery = query.orEmpty()
         searchQuery = newSearchQuery
+        viewModel.hasSearchText.value = newSearchQuery.isNotEmpty()
         productFragments.forEach { it.setSearchQuery(newSearchQuery) }
     }
 
     private val pageChangeCallback = object : ViewPager2.OnPageChangeCallback() {
-        override fun onPageScrolled(
-            position: Int,
-            positionOffset: Float,
-            positionOffsetPixels: Int,
-        ) {
-            val layout = layout!!
-            val fromSections = AppListFragment.Source.entries[position].sections
-            val toSections = if (positionOffset <= 0f) {
-                fromSections
-            } else {
-                AppListFragment.Source.entries[position + 1].sections
-            }
-            val offset = if (fromSections != toSections) {
-                if (fromSections) 1f - positionOffset else positionOffset
-            } else {
-                if (fromSections) 1f else 0f
-            }
-            assert(layout.sectionLayout.childCount == 1)
-            val child = layout.sectionLayout.getChildAt(0)
-            val height = child.layoutParams.height
-            assert(height > 0)
-            val currentHeight = (offset * height).roundToInt()
-            if (layout.sectionLayout.layoutParams.height != currentHeight) {
-                layout.sectionLayout.layoutParams.height = currentHeight
-                layout.sectionLayout.requestLayout()
-            }
-        }
-
         override fun onPageSelected(position: Int) {
             val source = AppListFragment.Source.entries[position]
             updateUpdateNotificationBlocker(source)
@@ -624,12 +631,12 @@ class TabsFragment : ScreenFragment() {
             if (showSections && !source.sections) {
                 showSections = false
             }
+            updateFilterRow()
+            updateCounts()
         }
 
         override fun onPageScrollStateChanged(state: Int) {
             val source = AppListFragment.Source.entries[viewPager!!.currentItem]
-            layout!!.sectionChange.isEnabled =
-                state != ViewPager2.SCROLL_STATE_DRAGGING && source.sections
             if (state == ViewPager2.SCROLL_STATE_IDLE) {
                 // onPageSelected can be called earlier than fragments created
                 updateUpdateNotificationBlocker(source)

@@ -13,6 +13,7 @@ import com.looker.droidify.data.local.model.RBLog
 import com.looker.droidify.database.table.DatabaseHelper
 import com.looker.droidify.database.table.Table
 import com.looker.droidify.datastore.model.SortOrder
+import com.looker.droidify.jinsoningen.JinsoningenSisterApps
 import com.looker.droidify.model.InstalledItem
 import com.looker.droidify.model.Product
 import com.looker.droidify.model.ProductItem
@@ -32,6 +33,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -563,6 +565,39 @@ object Database {
             ).use { it.firstOrNull()?.getInt(0) ?: 0 }
         }
 
+        /**
+         * shiroikuma fork: how many apps each list holds with nothing narrowing it — the total
+         * beside the found count in the search field.
+         */
+        fun getTotalsStream(skipSignatureCheck: Boolean): Flow<Totals> = flowOf(Unit)
+            .onCompletion { if (it == null) emitAll(flowCollection(Subject.Products)) }
+            .conflate()
+            .map {
+                Totals(
+                    available = getTotal(installed = false),
+                    installed = getTotal(installed = true),
+                    updates = getUpdates(skipSignatureCheck).size,
+                )
+            }
+            .flowOn(Dispatchers.IO)
+
+        data class Totals(val available: Int, val installed: Int, val updates: Int)
+
+        private fun getTotal(installed: Boolean): Int {
+            val builder = QueryBuilder()
+            builder += """SELECT COUNT(DISTINCT product.${Schema.Product.ROW_PACKAGE_NAME})
+        FROM ${Schema.Product.name} AS product
+        JOIN ${Schema.Repository.name} AS repository
+        ON product.${Schema.Product.ROW_REPOSITORY_ID} = repository.${Schema.Repository.ROW_ID}"""
+            if (installed) {
+                builder += """JOIN ${Schema.Installed.name} AS installed
+        ON product.${Schema.Product.ROW_PACKAGE_NAME} = installed.${Schema.Installed.ROW_PACKAGE_NAME}"""
+            }
+            builder += """WHERE repository.${Schema.Repository.ROW_ENABLED} != 0 AND
+        repository.${Schema.Repository.ROW_DELETED} == 0"""
+            return builder.query(db, null).use { it.firstOrNull()?.getInt(0) ?: 0 }
+        }
+
         fun query(
             installed: Boolean,
             updates: Boolean,
@@ -571,6 +606,7 @@ object Database {
             section: ProductItem.Section,
             order: SortOrder,
             signal: CancellationSignal?,
+            sisterPackages: Set<String>? = null,
         ): Cursor {
             val builder = QueryBuilder()
 
@@ -629,6 +665,16 @@ object Database {
             } else if (section is ProductItem.Section.Repository) {
                 builder += "AND product.${Schema.Product.ROW_REPOSITORY_ID} = ?"
                 builder %= section.id.toString()
+            }
+
+            // shiroikuma fork: the 族 filter — the family's package prefix, or an installed app
+            // that declares the family's contract under another name.
+            if (sisterPackages != null) {
+                val marks = sisterPackages.joinToString { "?" }
+                builder += """AND (product.${Schema.Product.ROW_PACKAGE_NAME} LIKE ?
+          OR product.${Schema.Product.ROW_PACKAGE_NAME} IN ($marks))"""
+                builder %= "${JinsoningenSisterApps.PACKAGE_PREFIX}%"
+                builder %= sisterPackages.toList()
             }
 
             if (searchQuery.isNotEmpty()) {

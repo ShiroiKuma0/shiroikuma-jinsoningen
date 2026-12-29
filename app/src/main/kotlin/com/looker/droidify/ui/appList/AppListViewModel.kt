@@ -118,24 +118,31 @@ data class AppListState(
     val sortOrder: SortOrder = SortOrder.UPDATED,
     val skipSignatureCheck: Boolean = false,
 ) {
-    fun toRequest(source: AppListFragment.Source, searchQuery: String) = when (source) {
+    fun toRequest(
+        source: AppListFragment.Source,
+        searchQuery: String,
+        sistersOnly: Boolean,
+    ) = when (source) {
         AppListFragment.Source.AVAILABLE -> Available(
             searchQuery = searchQuery,
             section = sections,
             order = sortOrder,
             skipSignatureCheck = skipSignatureCheck,
+            sistersOnly = sistersOnly,
         )
 
         AppListFragment.Source.INSTALLED -> Installed(
             searchQuery = searchQuery,
             order = sortOrder,
             skipSignatureCheck = skipSignatureCheck,
+            sistersOnly = sistersOnly,
         )
 
         AppListFragment.Source.UPDATES -> Updates(
             searchQuery = searchQuery,
             order = sortOrder,
             skipSignatureCheck = skipSignatureCheck,
+            sistersOnly = sistersOnly,
         )
     }
 }

@@ -5,7 +5,15 @@ Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 
 ## Unreleased
 
-Nothing yet.
+### 白い熊 人造人間
+
+- The search field is always visible, above the tabs, instead of behind a magnifier icon. It shows how many apps are found and how many the tab holds; its ✕ empties the text only.
+- 族, the round button at the left of the filter row, shows only the sister apps on all three tabs: every app whose package starts with `shiroikuma.`, and every installed app that declares the family’s automation contract. Holding it explains it.
+- The app list’s filter row uses the house filter look: the chosen category and a sort order other than the default are tokens with a 3 dp frame and their own ✕, and the unfiltered list a thin “All apps” chip.
+- “✕ All” appears once two or more filters are on and clears them together; the search text stays.
+- The fold button at the right opens the category list as before, and its badge counts the filters that are on.
+- The search text now also reaches the Updates tab when that tab is opened after the text was typed.
+- Not yet: the fold-under with its groups, drag, pins and two sizes, and the “Filters” section on the UI page.
 
 ## 0.7.8+001 — 2026-09-13
 

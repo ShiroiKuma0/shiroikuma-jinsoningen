@@ -180,6 +180,10 @@ object JinsoningenViewTheme {
      * roots handed to us whole (a Fragment's `onViewCreated`) and anything built in code.
      */
     fun paintTree(view: View) {
+        if (view is JinsoningenThemed) {
+            view.applyHouseLook()
+            return
+        }
         paint(view)
         if (view is ViewGroup) view.children.forEach { paintTree(it) }
     }
@@ -221,6 +225,7 @@ object JinsoningenViewTheme {
      * inflater never meets them.
      */
     fun applyTypography(view: View) {
+        if (view is JinsoningenThemed) return // sets its own weights, from the same knobs
         val context = view.context ?: return
         val ui = JinsoningenUi.get(context)
         if (!ui.houseThemeActive) return

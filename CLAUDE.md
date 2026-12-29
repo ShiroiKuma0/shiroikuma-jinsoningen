@@ -102,6 +102,8 @@ only. Upstream's third type, `alpha`, was removed in `v0.7.5`; don't be surprise
 | `jinsoningen/JinsoningenFonts.kt` | `.ttf`/`.otf` import into app storage + family/Typeface resolution |
 | `jinsoningen/JinsoningenBackup.kt` | the category ZIP. `writeZip(context, categories, out, onProgress, isCancelled)` is the ONE export implementation; atomic `.part`-then-rename on both destinations |
 | `jinsoningen/JinsoningenViewTheme.kt` | the house look for the LEGACY View screens — the attr→knob mapping, the tinting inflater, `paintTree`, `refreshTree`, `applyTypography` |
+| `jinsoningen/JinsoningenFilterHead.kt` | the app list's search field (found / total inside) and filter row (族, tokens, “✕ All”, fold button). Both are `JinsoningenThemed`: `paintTree` and `applyTypography` hand them the repaint and do not descend into them |
+| `jinsoningen/JinsoningenSisterApps.kt` | which installed apps 族 lets through (the contract meta-data); the product query adds the `shiroikuma.` prefix for apps that are not installed |
 | `jinsoningen/automation/` | the 保存復元 contract **v2** — `AutomationAuth` (switch default ON, token opt-in, both checks in `refuse()`), `StateExportReceiver` (exported, 3 actions) + `StateExportService` (foreground `dataSync`), and the data door: `AutomationProvider` (exported, `describe`/`export`/`import`/`cancel`) + `AutomationCallers` (exact name, uid, pinned cert) + `AutomationJobs` + `AutomationDataService` (foreground `specialUse`) |
 | `compose/jinsoningen/JinsoningenUiScreen.kt` | the 白い熊 人造人間 UI page, in kxkb's grammar |
 | `compose/jinsoningen/JinsoningenDialogs.kt` | RGBA colour picker with recent swatches, font picker (each font in its own glyphs), the Export/Import panel, the result dialog |
@@ -292,6 +294,7 @@ every new upstream base, so the base changes down this table.
 | `0.7.6+008` | `v0.7.6` | every foreground-service start guarded, and a refused one answered instead of crashing the process |
 | `0.7.7+001` | `v0.7.7` | sync release, no fork feature change — upstream's scrollbar replacing the scroll-up FAB, the home-screen memory leak, `{{source_code}}` for custom buttons, the RTL screenshot fix; our "Update all" work ported onto upstream's rewritten routing (the tap now goes through `TabsFragment`) |
 | `0.7.8+001` | `v0.7.8` | sync release, no fork feature change — upstream's Material You rewrite (a runtime overlay the house theme now skips), repository import that restores enabled/auth state, the QR-scan fix landing upstream's way, the root installer keeping its APK, numbered plurals, compileSdk 37.1 / Kotlin 2.4.20; our `VERSION_NAME` block retired in favour of AGP's generated constant |
+| `0.7.8+004` | `v0.7.8` | the search field always visible with found / total, 族 (sister apps only) on all three tabs, the house filter row with tokens, “✕ All” and the fold button; the plain `FORK_VERSION_CODE`; the fork's first unit tests |
 
 ## Commit convention — no Claude attribution
 
