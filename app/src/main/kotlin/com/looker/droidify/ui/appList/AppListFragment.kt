@@ -6,7 +6,9 @@ import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -17,7 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.looker.droidify.database.CursorOwner
 import com.looker.droidify.databinding.RecyclerViewWithFabBinding
 import com.looker.droidify.installer.model.InstallState
-import com.looker.droidify.model.ProductItem
+import com.looker.droidify.jinsoningen.ProductFilter
 import com.looker.droidify.service.DownloadService
 import com.looker.droidify.ui.tabsFragment.TabsFragment
 import com.looker.droidify.utility.common.Scroller
@@ -76,8 +78,8 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
 
     private var searchQuery: String = ""
 
-    // shiroikuma fork: the 族 filter, held by the tabs screen for all three lists.
-    private var sistersOnly = false
+    // shiroikuma fork: the filters, held by the tabs screen for all three lists.
+    private var filter = ProductFilter()
 
     private var progress = AppListProgress()
 
@@ -109,7 +111,9 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
             appListAdapter = AppListAdapter(source, mainActivity::navigateProduct)
             adapter = appListAdapter
             systemBarsPadding()
-            RecyclerFastScroller(this)
+            RecyclerFastScroller(this) { dy ->
+                (parentFragment as? TabsFragment)?.onListScrolled(source, dy, atTop = false)
+            }
         }
         with(binding.updateAll) {
             if (source.updateAll) {
@@ -132,11 +136,20 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
         // asks for what narrows the lists instead of having missed being told.
         (parentFragment as? TabsFragment)?.let {
             searchQuery = it.searchQuery
-            sistersOnly = it.sistersOnly
+            filter = it.filterFor(source)
+            setTopInset(it.foldUnderInset)
         }
+        recyclerView.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    (parentFragment as? TabsFragment)
+                        ?.onListScrolled(source, dy, !recyclerView.canScrollVertically(-1))
+                }
+            },
+        )
         mainActivity.cursorOwner.attach(
             callback = this,
-            request = viewModel.state.value.toRequest(source, searchQuery, sistersOnly),
+            request = viewModel.state.value.toRequest(source, searchQuery, filter),
         )
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -149,7 +162,7 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
                     viewModel.state.collect {
                         mainActivity.cursorOwner.attach(
                             callback = this@AppListFragment,
-                            request = it.toRequest(source, searchQuery, sistersOnly),
+                            request = it.toRequest(source, searchQuery, filter),
                         )
                     }
                 }
@@ -235,7 +248,7 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
         if (cursor != null) (parentFragment as? TabsFragment)?.onListLoaded(source, cursor.count)
         appListAdapter.emptyText = when {
             cursor == null -> ""
-            searchQuery.isNotEmpty() || sistersOnly -> {
+            searchQuery.isNotEmpty() || filter.narrows -> {
                 getString(stringRes.no_matching_applications_found)
             }
 
@@ -256,22 +269,35 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
             searchQuery = newSearchQuery
             mainActivity.cursorOwner.attach(
                 callback = this,
-                request = viewModel.state.value.toRequest(source, searchQuery, sistersOnly),
+                request = viewModel.state.value.toRequest(source, searchQuery, filter),
             )
         }
     }
 
-    fun setSistersOnly(newSistersOnly: Boolean) {
-        if (view != null && sistersOnly != newSistersOnly) {
-            sistersOnly = newSistersOnly
+    fun setFilter(newFilter: ProductFilter) {
+        if (view != null && filter != newFilter) {
+            filter = newFilter
             mainActivity.cursorOwner.attach(
                 callback = this,
-                request = viewModel.state.value.toRequest(source, searchQuery, sistersOnly),
+                request = viewModel.state.value.toRequest(source, searchQuery, filter),
             )
         }
     }
 
-    fun setSection(section: ProductItem.Section) {
-        viewModel.setSection(section)
+    /**
+     * shiroikuma fork: the room the open fold-under takes at the top. The rows go down with it, or
+     * up, so that what was in view stays in view; a list at its top stays at its top.
+     */
+    fun setTopInset(inset: Int) {
+        if (view == null || recyclerView.paddingTop == inset) return
+        val atTop = !recyclerView.canScrollVertically(-1)
+        val change = inset - recyclerView.paddingTop
+        recyclerView.clipToPadding = false
+        recyclerView.updatePadding(top = inset)
+        if (atTop) {
+            recyclerView.scrollToPosition(0)
+        } else {
+            recyclerView.doOnNextLayout { recyclerView.scrollBy(0, -change) }
+        }
     }
 }

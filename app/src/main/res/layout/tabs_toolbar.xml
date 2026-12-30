@@ -6,26 +6,18 @@
     android:focusableInTouchMode="true"
     android:orientation="vertical">
 
-    <com.looker.droidify.jinsoningen.JinsoningenSearchField
-        android:id="@+id/search_field"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp" />
-
-    <com.google.android.material.tabs.TabLayout
+    <com.looker.droidify.jinsoningen.JinsoningenTabBar
         android:id="@+id/tabs"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@android:color/transparent" />
+        android:layout_height="wrap_content" />
 
-    <com.looker.droidify.jinsoningen.JinsoningenFilterRow
-        android:id="@+id/filter_row"
+    <com.looker.droidify.jinsoningen.JinsoningenFilterHead
+        android:id="@+id/filter_head"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="8dp" />
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="10dp" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/sync_state"

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.edit
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -140,9 +141,52 @@ class JinsoningenUiConfig(context: Context) {
     var indentStep: Int
         get() = int(KEY_INDENT, 18); set(v) = putInt(KEY_INDENT, v)
 
+    // ------------------------------------------------ filter look, tabs, menus
+
+    /** A [ColorRole] or [Measure] 白い熊 has set, by its key; null while it is at its default. */
+    fun knobOrNull(key: String): Int? = if (prefs.contains(key)) prefs.getInt(key, 0) else null
+
+    fun setKnob(key: String, value: Int) = putInt(key, value)
+
+    /** Whether the fold-under is open, and in its large size. Remembered across restarts. */
+    var foldUnderOpen: Boolean
+        get() = bool(KEY_FILTER_OPEN, false); set(v) = putBool(KEY_FILTER_OPEN, v)
+
+    var foldUnderWide: Boolean
+        get() = bool(KEY_FILTER_WIDE, false); set(v) = putBool(KEY_FILTER_WIDE, v)
+
+    /** The order of the group lines, of the chips in one group, or the pins; null when never set. */
+    var filterGroupOrder: List<String>?
+        get() = list(KEY_FILTER_GROUPS); set(v) = putList(KEY_FILTER_GROUPS, v)
+
+    var filterPins: List<String>?
+        get() = list(KEY_FILTER_PINS); set(v) = putList(KEY_FILTER_PINS, v)
+
+    fun filterChipOrder(group: String): List<String>? = list(KEY_FILTER_CHIPS + group)
+
+    fun setFilterChipOrder(group: String, order: List<String>) =
+        putList(KEY_FILTER_CHIPS + group, order)
+
+    /** “Reset filter order”: lines, chips and pins as the app ships them. */
+    fun resetFilterOrder() = prefs.edit {
+        prefs.all.keys
+            .filter { it == KEY_FILTER_GROUPS || it == KEY_FILTER_PINS || it.startsWith(KEY_FILTER_CHIPS) }
+            .forEach { remove(it) }
+    }
+
+    private fun list(key: String): List<String>? = prefs.getString(key, null)?.let { stored ->
+        runCatching { JSONArray(stored) }.getOrNull()?.let { array ->
+            List(array.length()) { array.getString(it) }
+        }
+    }
+
+    private fun putList(key: String, value: List<String>?) = prefs.edit {
+        if (value == null) remove(key) else putString(key, JSONArray(value).toString())
+    }
+
     // ------------------------------------------------------ export directory
 
-    /** SAF tree uri of the backup folder, "" when never set. */
+    /** SAF tree uri of the backup directory, "" when never set. */
     var exportDir: String
         get() = str(KEY_EXPORT_DIR); set(v) = putStr(KEY_EXPORT_DIR, v)
 
@@ -200,13 +244,12 @@ class JinsoningenUiConfig(context: Context) {
 
     /** Back to the house black-yellow defaults. */
     fun resetToDefaults() {
-        // The backup folder is not a look knob — resetting the theme must not lose it.
-        val dir = exportDir
-        val recents = str(KEY_RECENT)
+        // Neither the backup directory nor the order and pins of the filters is a look knob —
+        // resetting the theme must not lose them; the filters have a reset of their own.
         prefs.edit {
-            clear()
-            putString(KEY_EXPORT_DIR, dir)
-            putString(KEY_RECENT, recents)
+            prefs.all.keys
+                .filterNot { it == KEY_EXPORT_DIR || it == KEY_RECENT || it.startsWith(FILTER_PREFIX) }
+                .forEach { remove(it) }
         }
     }
 
@@ -255,6 +298,13 @@ class JinsoningenUiConfig(context: Context) {
         private const val KEY_ROW_PAD = "density_row_padding"
         private const val KEY_GROUP_SPACING = "density_group_spacing"
         private const val KEY_INDENT = "density_indent"
+
+        private const val FILTER_PREFIX = "filters."
+        private const val KEY_FILTER_OPEN = "filters.apps.open"
+        private const val KEY_FILTER_WIDE = "filters.apps.wide"
+        private const val KEY_FILTER_GROUPS = "filters.apps.groups"
+        private const val KEY_FILTER_PINS = "filters.apps.pins"
+        private const val KEY_FILTER_CHIPS = "filters.apps.chips."
 
         private const val KEY_EXPORT_DIR = "export_dir"
         private const val KEY_RECENT = "recent_colors"

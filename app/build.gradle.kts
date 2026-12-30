@@ -134,6 +134,9 @@ android {
                 it.useJUnitPlatform()
                 val processor = Runtime.getRuntime().availableProcessors() / 2
                 if (processor > 1) it.maxParallelForks = processor
+                // shiroikuma fork: a process for each class. The application that one test starts
+                // keeps cleaning up repositories, in whichever database a later test has open.
+                it.forkEvery = 1
             }
         }
     }

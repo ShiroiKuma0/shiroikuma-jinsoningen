@@ -102,7 +102,12 @@ only. Upstream's third type, `alpha`, was removed in `v0.7.5`; don't be surprise
 | `jinsoningen/JinsoningenFonts.kt` | `.ttf`/`.otf` import into app storage + family/Typeface resolution |
 | `jinsoningen/JinsoningenBackup.kt` | the category ZIP. `writeZip(context, categories, out, onProgress, isCancelled)` is the ONE export implementation; atomic `.part`-then-rename on both destinations |
 | `jinsoningen/JinsoningenViewTheme.kt` | the house look for the LEGACY View screens — the attr→knob mapping, the tinting inflater, `paintTree`, `refreshTree`, `applyTypography` |
-| `jinsoningen/JinsoningenFilterHead.kt` | the app list's search field (found / total inside) and filter row (族, tokens, “✕ All”, fold button). Both are `JinsoningenThemed`: `paintTree` and `applyTypography` hand them the repaint and do not descend into them |
+| `jinsoningen/JinsoningenFilterHead.kt` | the app list's search field, filter row, fold-under (`foldUnder`, laid over the top of the lists by `TabsFragment`; the lists keep `inset` as top padding) and `FilterDrag`. All are `JinsoningenThemed`: `paintTree` and `applyTypography` hand them the repaint and do not descend into them |
+| `jinsoningen/JinsoningenFilterStyle.kt` | every colour (`ColorRole`) and size (`Measure`, in hundredths) of the filters, tabs and menus. The keys are stored: never rename one. The UI page's “Filters” section lists them all by itself |
+| `jinsoningen/JinsoningenFilterModel.kt`, `JinsoningenProductFilter.kt` | what the head shows (groups, chips, pins, stored orders) and what the query narrows by; `TabsFragment` builds the one from the other |
+| `jinsoningen/JinsoningenCategories.kt` | icon and kind (colour) of every category; a new upstream category falls back to the plain icon until it is added here |
+| `jinsoningen/JinsoningenShareBar.kt`, `JinsoningenTabBar.kt` | the share bar under the search field, and the house tab bar |
+| `jinsoningen/JinsoningenMenu.kt`, `compose/jinsoningen/JinsoningenDropdownMenu.kt` | the pill menu for the Views and for Compose. A new menu uses one of them |
 | `jinsoningen/JinsoningenSisterApps.kt` | which installed apps 族 lets through (the contract meta-data); the product query adds the `shiroikuma.` prefix for apps that are not installed |
 | `jinsoningen/automation/` | the 保存復元 contract **v2** — `AutomationAuth` (switch default ON, token opt-in, both checks in `refuse()`), `StateExportReceiver` (exported, 3 actions) + `StateExportService` (foreground `dataSync`), and the data door: `AutomationProvider` (exported, `describe`/`export`/`import`/`cancel`) + `AutomationCallers` (exact name, uid, pinned cert) + `AutomationJobs` + `AutomationDataService` (foreground `specialUse`) |
 | `compose/jinsoningen/JinsoningenUiScreen.kt` | the 白い熊 人造人間 UI page, in kxkb's grammar |
@@ -193,6 +198,13 @@ On a knob change the UI state fires its listener, and `MainActivity` calls
   text floating over the page beneath it. Use the drop-in `AlertDialog` from
   `compose/jinsoningen/` — a screen adopts it by changing one import — and `@style/Theme.Alert` for
   the legacy `MaterialAlertDialog`s.
+- **A jump of the fast scroller reports `dy = 0` to scroll listeners.** `RecyclerFastScroller.onJump`
+  tells the fold-under how far the list went; without it the panel would stay over the rows.
+- **A test that opens `MainActivity` must destroy it.** One left open is laid out again during the
+  next test and fails there with “The component was not created”.
+- **Each test class runs in its own process** (`forkEvery = 1`). Upstream's `RepositoryUpdater`,
+  started by any test that uses the real application, outlives it and deletes rows from the
+  database of the next test: tests then failed now and then with a product missing.
 - **`testReleaseUnitTest` does not exist**; the unit-test task is `:app:testDebugUnitTest`.
 - **The fork runs no CI, and that takes two layers** (白い熊, 2026-08-04). Upstream's five workflows
   are deleted from `custom`, *and* all five are `disabled_manually` on GitHub. Neither layer alone
@@ -295,6 +307,7 @@ every new upstream base, so the base changes down this table.
 | `0.7.7+001` | `v0.7.7` | sync release, no fork feature change — upstream's scrollbar replacing the scroll-up FAB, the home-screen memory leak, `{{source_code}}` for custom buttons, the RTL screenshot fix; our "Update all" work ported onto upstream's rewritten routing (the tap now goes through `TabsFragment`) |
 | `0.7.8+001` | `v0.7.8` | sync release, no fork feature change — upstream's Material You rewrite (a runtime overlay the house theme now skips), repository import that restores enabled/auth state, the QR-scan fix landing upstream's way, the root installer keeping its APK, numbered plurals, compileSdk 37.1 / Kotlin 2.4.20; our `VERSION_NAME` block retired in favour of AGP's generated constant |
 | `0.7.8+004` | `v0.7.8` | the search field always visible with found / total, 族 (sister apps only) on all three tabs, the house filter row with tokens, “✕ All” and the fold button; the plain `FORK_VERSION_CODE`; the fork's first unit tests |
+| `0.7.9+002` | `v0.7.9` | upstream’s installer rework and fixes; the full filter look (share bar, tokens and pins, the fold-under in two sizes, dragging), the house tab bar above the search field, the pill menus, the “Filters” section on the UI page, and that page in Japanese |
 
 ## Commit convention — no Claude attribution
 

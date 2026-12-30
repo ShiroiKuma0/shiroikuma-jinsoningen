@@ -8,6 +8,7 @@ package com.looker.droidify.compose.jinsoningen
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,13 +59,17 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.BackButton
+import com.looker.droidify.jinsoningen.ColorRole
 import com.looker.droidify.jinsoningen.ColorSlot
 import com.looker.droidify.jinsoningen.JinsoningenFonts
 import com.looker.droidify.jinsoningen.JinsoningenUiState
 import com.looker.droidify.jinsoningen.LocalJinsoningenUi
+import com.looker.droidify.jinsoningen.Measure
+import com.looker.droidify.jinsoningen.RoleGroup
 import com.looker.droidify.jinsoningen.automation.AutomationAuth
 import com.looker.droidify.utility.common.isIgnoreBatteryEnabled
 import com.looker.droidify.utility.common.requestBatteryFreedom
+import kotlin.math.roundToInt
 
 /**
  * The 白い熊 人造人間 UI page — every knob that shapes the app's look, in the kxkb page grammar:
@@ -108,14 +113,14 @@ fun JinsoningenUiScreen(onBackClick: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             // ---------------------------------------------------------- 保存復元
-            SectionHeader(ui, "Export / Import", first = true)
+            SectionHeader(ui, stringResource(R.string.ui_export_import), first = true)
             NavigationRow(
                 ui = ui,
-                title = "Export / Import settings",
+                title = stringResource(R.string.ui_export_import_settings),
                 summary = if (ui.exportDir.isBlank()) {
-                    "No backup directory set"
+                    stringResource(R.string.ui_no_backup_directory)
                 } else {
-                    "Backup directory is set"
+                    stringResource(R.string.ui_backup_directory_set)
                 },
                 summaryIsWarning = ui.exportDir.isBlank(),
                 onClick = { showExportImport = true },
@@ -128,14 +133,12 @@ fun JinsoningenUiScreen(onBackClick: () -> Unit) {
             BatteryOptimisationRow(ui)
 
             // ------------------------------------------------------------ colours
-            SectionHeader(ui, "Colours")
+            SectionHeader(ui, stringResource(R.string.ui_colours))
             // Under the Light theme the knobs are stored but nothing reads them, so say so rather
             // than letting sliders appear to do nothing.
             if (!ui.houseThemeActive) {
                 Text(
-                    text = "The Light theme is on, so these are stock Material colours and the " +
-                        "settings below are not in force. Pick Dark, Amoled or System in " +
-                        "Settings › Theme to bring them back — nothing here is lost meanwhile.",
+                    text = stringResource(R.string.ui_light_theme_note),
                     color = Color(ui.textDimColor),
                     fontSize = ui.labelSize.sp,
                     modifier = Modifier.padding(
@@ -146,86 +149,94 @@ fun JinsoningenUiScreen(onBackClick: () -> Unit) {
                     ),
                 )
             }
-            SubHeader(ui, "Surfaces")
-            ColorRow(ui, "Background", ColorSlot.BACKGROUND, level2 = true)
-            ColorRow(ui, "Surface (cards, sheets, dialogs)", ColorSlot.SURFACE, level2 = true)
-            SubHeader(ui, "Text")
-            ColorRow(ui, "Primary text", ColorSlot.TEXT, level2 = true)
-            ColorRow(ui, "Secondary text", ColorSlot.TEXT_DIM, level2 = true)
-            SubHeader(ui, "Accents and lines")
-            ColorRow(ui, "Accent", ColorSlot.ACCENT, level2 = true)
-            ColorRow(ui, "Border", ColorSlot.BORDER, level2 = true)
-            ColorRow(ui, "Divider", ColorSlot.DIVIDER, level2 = true)
-            ColorRow(ui, "Icons", ColorSlot.ICON, level2 = true)
-            ColorRow(ui, "Warnings", ColorSlot.WARN, level2 = true)
+            SubHeader(ui, stringResource(R.string.ui_surfaces))
+            ColorRow(ui, stringResource(R.string.ui_background), ColorSlot.BACKGROUND, level2 = true)
+            ColorRow(ui, stringResource(R.string.ui_surface), ColorSlot.SURFACE, level2 = true)
+            SubHeader(ui, stringResource(R.string.ui_text))
+            ColorRow(ui, stringResource(R.string.ui_primary_text), ColorSlot.TEXT, level2 = true)
+            ColorRow(ui, stringResource(R.string.ui_secondary_text), ColorSlot.TEXT_DIM, level2 = true)
+            SubHeader(ui, stringResource(R.string.ui_accents))
+            ColorRow(ui, stringResource(R.string.ui_accent), ColorSlot.ACCENT, level2 = true)
+            ColorRow(ui, stringResource(R.string.ui_border), ColorSlot.BORDER, level2 = true)
+            ColorRow(ui, stringResource(R.string.ui_divider), ColorSlot.DIVIDER, level2 = true)
+            ColorRow(ui, stringResource(R.string.ui_icons), ColorSlot.ICON, level2 = true)
+            ColorRow(ui, stringResource(R.string.ui_warnings), ColorSlot.WARN, level2 = true)
             ColorPreview(ui)
 
             // --------------------------------------------------------- typography
-            SectionHeader(ui, "Typography")
+            SectionHeader(ui, stringResource(R.string.ui_typography))
             FontRow(ui)
-            SubHeader(ui, "Body")
-            SliderRow(ui, "Size", ui.fontSize, 8..32, "sp", level2 = true) { ui.updateFontSize(it) }
-            SliderRow(ui, "Weight", ui.fontWeight, 100..900, step = 100, level2 = true) {
+            SubHeader(ui, stringResource(R.string.ui_body))
+            SliderRow(ui, stringResource(R.string.ui_size), ui.fontSize, 8..32, "sp", level2 = true) { ui.updateFontSize(it) }
+            SliderRow(ui, stringResource(R.string.ui_weight), ui.fontWeight, 100..900, step = 100, level2 = true) {
                 ui.updateFontWeight(it)
             }
-            ToggleRow(ui, "Italic", ui.fontItalic, level2 = true) { ui.updateFontItalic(it) }
-            SubHeader(ui, "Headings")
-            SliderRow(ui, "Size", ui.headingSize, 12..40, "sp", level2 = true) {
+            ToggleRow(ui, stringResource(R.string.ui_italic), ui.fontItalic, level2 = true) { ui.updateFontItalic(it) }
+            SubHeader(ui, stringResource(R.string.ui_headings))
+            SliderRow(ui, stringResource(R.string.ui_size), ui.headingSize, 12..40, "sp", level2 = true) {
                 ui.updateHeadingSize(it)
             }
-            SliderRow(ui, "Weight", ui.headingWeight, 100..900, step = 100, level2 = true) {
+            SliderRow(ui, stringResource(R.string.ui_weight), ui.headingWeight, 100..900, step = 100, level2 = true) {
                 ui.updateHeadingWeight(it)
             }
-            SubHeader(ui, "Secondary lines")
-            SliderRow(ui, "Size", ui.labelSize, 8..24, "sp", level2 = true) {
+            SubHeader(ui, stringResource(R.string.ui_secondary_lines))
+            SliderRow(ui, stringResource(R.string.ui_size), ui.labelSize, 8..24, "sp", level2 = true) {
                 ui.updateLabelSize(it)
             }
-            SubHeader(ui, "Spacing")
-            SliderRow(ui, "Letter spacing", ui.letterSpacing, 0..20, "/100 em", level2 = true) {
+            SubHeader(ui, stringResource(R.string.ui_spacing))
+            SliderRow(ui, stringResource(R.string.ui_letter_spacing), ui.letterSpacing, 0..20, "/100 em", level2 = true) {
                 ui.updateLetterSpacing(it)
             }
-            SliderRow(ui, "Line height", ui.lineHeightPct, 100..200, "%", level2 = true) {
+            SliderRow(ui, stringResource(R.string.ui_line_height), ui.lineHeightPct, 100..200, "%", level2 = true) {
                 ui.updateLineHeightPct(it)
             }
             TypePreview(ui)
 
             // ----------------------------------------------------- shape & border
-            SectionHeader(ui, "Shape and borders")
-            SliderRow(ui, "Corner roundness", ui.cornerRadius, 0..40, "dp") {
+            SectionHeader(ui, stringResource(R.string.ui_shape))
+            SliderRow(ui, stringResource(R.string.ui_corner), ui.cornerRadius, 0..40, "dp") {
                 ui.updateCornerRadius(it)
             }
-            SliderRow(ui, "Border thickness", ui.borderWidth, 0..8, "dp") {
+            SliderRow(ui, stringResource(R.string.ui_border_width), ui.borderWidth, 0..8, "dp") {
                 ui.updateBorderWidth(it)
             }
-            SliderRow(ui, "Divider thickness", ui.dividerWidth, 0..8, "dp") {
+            SliderRow(ui, stringResource(R.string.ui_divider_width), ui.dividerWidth, 0..8, "dp") {
                 ui.updateDividerWidth(it)
             }
             ShapePreview(ui)
 
             // -------------------------------------------------------------- icons
-            SectionHeader(ui, "Icons")
-            SliderRow(ui, "Size", ui.iconSize, 12..64, "dp") { ui.updateIconSize(it) }
-            SliderRow(ui, "Roundness", ui.iconRoundness, 0..100, "%") { ui.updateIconRoundness(it) }
+            SectionHeader(ui, stringResource(R.string.ui_icons))
+            SliderRow(ui, stringResource(R.string.ui_size), ui.iconSize, 12..64, "dp") { ui.updateIconSize(it) }
+            SliderRow(ui, stringResource(R.string.ui_roundness), ui.iconRoundness, 0..100, "%") { ui.updateIconRoundness(it) }
             IconPreview(ui)
 
             // ------------------------------------------------------------ density
-            SectionHeader(ui, "Density")
-            SliderRow(ui, "Row padding", ui.rowPadding, 0..24, "dp") { ui.updateRowPadding(it) }
-            SliderRow(ui, "Space between groups", ui.groupSpacing, 0..40, "dp") {
+            SectionHeader(ui, stringResource(R.string.ui_density))
+            SliderRow(ui, stringResource(R.string.ui_row_padding), ui.rowPadding, 0..24, "dp") { ui.updateRowPadding(it) }
+            SliderRow(ui, stringResource(R.string.ui_group_spacing), ui.groupSpacing, 0..40, "dp") {
                 ui.updateGroupSpacing(it)
             }
-            SliderRow(ui, "Indent per level", ui.indentStep, 0..48, "dp") {
+            SliderRow(ui, stringResource(R.string.ui_indent), ui.indentStep, 0..48, "dp") {
                 ui.updateIndentStep(it)
             }
 
+            // ------------------------------------------------------------ filters
+            FiltersSection(ui)
+
             // -------------------------------------------------------------- reset
-            SectionHeader(ui, "Reset")
+            SectionHeader(ui, stringResource(R.string.ui_reset))
             NavigationRow(
                 ui = ui,
-                title = "Restore the black-yellow defaults",
-                summary = "Every colour, font and size back to how 白い熊 人造人間 ships. " +
-                    "The backup folder is kept.",
+                title = stringResource(R.string.ui_restore_defaults),
+                summary = stringResource(R.string.ui_restore_defaults_DESC),
                 onClick = { ui.resetToDefaults() },
+            )
+            NavigationRow(
+                ui = ui,
+                title = stringResource(R.string.ui_reset_filters),
+                summary = stringResource(R.string.ui_reset_filters_DESC),
+                onClick = { ui.resetFilterOrder() },
             )
             Spacer(Modifier.height(ui.groupSpacing.dp * 2))
         }
@@ -239,6 +250,47 @@ fun JinsoningenUiScreen(onBackClick: () -> Unit) {
                 onBackClick()
             },
         )
+    }
+}
+
+/** Every colour and size of the filter look, the tab bar and the menus. */
+@Composable
+private fun FiltersSection(ui: JinsoningenUiState) {
+    SectionHeader(
+        ui = ui,
+        title = stringResource(R.string.fl_section),
+        icon = R.drawable.ic_tune,
+        iconColor = ui.role(ColorRole.KIND_SYSTEM),
+    )
+    Text(
+        text = stringResource(R.string.fl_section_help),
+        color = Color(ui.textDimColor),
+        fontSize = ui.labelSize.sp,
+        modifier = Modifier.padding(
+            start = rowIndent(ui, false),
+            end = 16.dp,
+            bottom = ui.rowPadding.dp,
+        ),
+    )
+    RoleGroup.entries.forEach { group ->
+        SubHeader(ui, stringResource(group.label))
+        ColorRole.entries.filter { it.group == group }.forEach { role ->
+            ColorRow(ui, stringResource(role.label), ui.role(role), level2 = true) {
+                ui.updateRole(role, it)
+            }
+        }
+    }
+    SubHeader(ui, stringResource(R.string.fl_measures))
+    Measure.entries.forEach { measure ->
+        SliderRow(
+            ui = ui,
+            title = stringResource(measure.label),
+            value = (ui.measure(measure) * 100).roundToInt(),
+            range = measure.range,
+            step = measure.step,
+            level2 = true,
+            shown = "%s %s".format(ui.measure(measure).toBigDecimal().stripTrailingZeros().toPlainString(), measure.unit),
+        ) { ui.updateMeasure(measure, it) }
     }
 }
 
@@ -260,13 +312,12 @@ private fun AutomationRows(ui: JinsoningenUiState) {
     var requireToken by remember { mutableStateOf(AutomationAuth.requireToken(context)) }
     var token by remember { mutableStateOf(AutomationAuth.token(context)) }
 
-    ToggleRow(ui, "Automation export", enabled) {
+    ToggleRow(ui, stringResource(R.string.ui_automation_export), enabled) {
         AutomationAuth.setEnabled(context, it)
         enabled = it
     }
     Text(
-        text = "Lets sister apps trigger this app's export, and lets 白い熊 応用管理 back its data " +
-            "up and put it back.",
+        text = stringResource(R.string.ui_automation_export_DESC),
         color = Color(ui.textDimColor),
         fontSize = ui.labelSize.sp,
         modifier = Modifier.padding(
@@ -276,13 +327,12 @@ private fun AutomationRows(ui: JinsoningenUiState) {
         ),
     )
 
-    ToggleRow(ui, "Use authorization token?", requireToken) {
+    ToggleRow(ui, stringResource(R.string.ui_use_token), requireToken) {
         AutomationAuth.setRequireToken(context, it)
         requireToken = it
     }
     Text(
-        text = "Off: any sister app may drive the automation. On: a caller must also present the " +
-            "token below. Either way the data door checks the caller's package and signature.",
+        text = stringResource(R.string.ui_use_token_DESC),
         color = Color(ui.textDimColor),
         fontSize = ui.labelSize.sp,
         modifier = Modifier.padding(
@@ -299,7 +349,7 @@ private fun AutomationRows(ui: JinsoningenUiState) {
             .clickable {
                 context.getSystemService(ClipboardManager::class.java)
                     ?.setPrimaryClip(ClipData.newPlainText("token", token))
-                Toast.makeText(context, "Token copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.ui_token_copied), Toast.LENGTH_SHORT).show()
             }
             .padding(
                 start = rowIndent(ui, false),
@@ -310,17 +360,17 @@ private fun AutomationRows(ui: JinsoningenUiState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            RowTitle(ui, "Automation token", AutomationAuth.abbreviated(token))
+            RowTitle(ui, stringResource(R.string.ui_token), AutomationAuth.abbreviated(token))
         }
         Text(
-            text = "Regenerate",
+            text = stringResource(R.string.ui_regenerate),
             color = Color(ui.warnColor),
             fontSize = ui.labelSize.sp,
             modifier = Modifier.clickable {
                 token = AutomationAuth.regenerate(context)
                 Toast.makeText(
                     context,
-                    "New token — update every copy you pasted elsewhere",
+                    context.getString(R.string.ui_token_new),
                     Toast.LENGTH_LONG,
                 ).show()
             },
@@ -356,11 +406,11 @@ private fun BatteryOptimisationRow(ui: JinsoningenUiState) {
 
     NavigationRow(
         ui = ui,
-        title = "Background access",
+        title = stringResource(R.string.ui_background_access),
         summary = if (exempt) {
-            "Exempt from battery optimisation — scheduled syncs run on time"
+            stringResource(R.string.ui_background_access_on)
         } else {
-            "Battery optimisation is on, so scheduled syncs may be delayed. Tap to exempt."
+            stringResource(R.string.ui_background_access_off)
         },
         onClick = {
             context.requestBatteryFreedom()
@@ -373,7 +423,13 @@ private fun BatteryOptimisationRow(ui: JinsoningenUiState) {
 
 /** Top-level group heading: full-width hairline above, big bold title, word-width underline. */
 @Composable
-private fun SectionHeader(ui: JinsoningenUiState, title: String, first: Boolean = false) {
+private fun SectionHeader(
+    ui: JinsoningenUiState,
+    title: String,
+    first: Boolean = false,
+    @DrawableRes icon: Int? = null,
+    iconColor: Int = ui.accentColor,
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         if (!first) {
             Spacer(Modifier.height(ui.groupSpacing.dp))
@@ -391,12 +447,24 @@ private fun SectionHeader(ui: JinsoningenUiState, title: String, first: Boolean 
                 .padding(start = BASE_INDENT.dp, top = 8.dp, bottom = 2.dp)
                 .width(IntrinsicSize.Min),
         ) {
-            Text(
-                text = title,
-                color = Color(ui.accentColor),
-                fontSize = ui.headingSize.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        tint = Color(iconColor),
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size((ui.headingSize * 1.2f).dp),
+                    )
+                }
+                Text(
+                    text = title,
+                    color = Color(ui.accentColor),
+                    fontSize = ui.headingSize.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -526,6 +594,8 @@ private fun SliderRow(
     unit: String = "",
     step: Int = 1,
     level2: Boolean = false,
+    /** The value as the row writes it. */
+    shown: String = "$value$unit",
     onChange: (Int) -> Unit,
 ) {
     Column(
@@ -545,11 +615,11 @@ private fun SliderRow(
                 fontSize = ui.fontSize.sp,
                 modifier = Modifier.weight(1f),
             )
-            Text(text = "$value$unit", color = Color(ui.accentColor), fontSize = ui.labelSize.sp)
+            Text(text = shown, color = Color(ui.accentColor), fontSize = ui.labelSize.sp)
         }
         Slider(
             value = value.toFloat(),
-            onValueChange = { onChange((it / step).toInt() * step) },
+            onValueChange = { onChange((it / step).roundToInt() * step) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = if (step > 1) ((range.last - range.first) / step) - 1 else 0,
             colors = SliderDefaults.colors(
@@ -568,9 +638,17 @@ private fun ColorRow(
     title: String,
     slot: ColorSlot,
     level2: Boolean = false,
+) = ColorRow(ui, title, ui.colorOf(slot), level2) { ui.updateColor(slot, it) }
+
+@Composable
+private fun ColorRow(
+    ui: JinsoningenUiState,
+    title: String,
+    color: Int,
+    level2: Boolean = false,
+    onPick: (Int) -> Unit,
 ) {
     var showPicker by remember { mutableStateOf(false) }
-    val color = ui.colorOf(slot)
 
     Row(
         modifier = Modifier
@@ -604,7 +682,7 @@ private fun ColorRow(
             initial = color,
             onDismiss = { showPicker = false },
             onPicked = {
-                ui.updateColor(slot, it)
+                onPick(it)
                 showPicker = false
             },
         )
@@ -630,7 +708,7 @@ private fun FontRow(ui: JinsoningenUiState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text = "Font", color = Color(ui.textColor), fontSize = ui.fontSize.sp)
+            Text(text = stringResource(R.string.ui_font), color = Color(ui.textColor), fontSize = ui.fontSize.sp)
             Text(
                 text = JinsoningenFonts.displayName(context, ui.fontFamilyId),
                 color = Color(ui.textDimColor),
@@ -675,19 +753,19 @@ private fun ColorPreview(ui: JinsoningenUiState) {
     PreviewFrame(ui) {
         Column {
             Text(
-                text = "Heading on surface",
+                text = stringResource(R.string.ui_preview_heading),
                 color = Color(ui.accentColor),
                 fontSize = ui.headingSize.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Text(text = "Primary text", color = Color(ui.textColor), fontSize = ui.fontSize.sp)
+            Text(text = stringResource(R.string.ui_primary_text), color = Color(ui.textColor), fontSize = ui.fontSize.sp)
             Text(
-                text = "Secondary text",
+                text = stringResource(R.string.ui_secondary_text),
                 color = Color(ui.textDimColor),
                 fontSize = ui.labelSize.sp,
             )
             Text(
-                text = "Warning text",
+                text = stringResource(R.string.ui_preview_warning),
                 color = Color(ui.warnColor),
                 fontSize = ui.labelSize.sp,
             )
@@ -711,14 +789,14 @@ private fun TypePreview(ui: JinsoningenUiState) {
     PreviewFrame(ui) {
         Column {
             Text(
-                text = "白い熊 人造人間 — Heading",
+                text = stringResource(R.string.ui_preview_heading_font),
                 color = Color(ui.accentColor),
                 fontSize = ui.headingSize.sp,
                 fontWeight = FontWeight(ui.headingWeight.coerceIn(100, 900)),
                 fontFamily = family,
             )
             Text(
-                text = "Body text — 見本 AaBbCc 0123",
+                text = stringResource(R.string.ui_preview_body),
                 color = Color(ui.textColor),
                 fontSize = ui.fontSize.sp,
                 fontWeight = FontWeight(ui.fontWeight.coerceIn(100, 900)),
@@ -726,7 +804,7 @@ private fun TypePreview(ui: JinsoningenUiState) {
                 fontFamily = family,
             )
             Text(
-                text = "Secondary line — 補足",
+                text = stringResource(R.string.ui_preview_secondary),
                 color = Color(ui.textDimColor),
                 fontSize = ui.labelSize.sp,
                 fontFamily = family,
@@ -755,7 +833,7 @@ private fun ShapePreview(ui: JinsoningenUiState) {
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Corner ${ui.cornerRadius}dp · border ${ui.borderWidth}dp",
+                    text = stringResource(R.string.ui_preview_shape, ui.cornerRadius, ui.borderWidth),
                     color = Color(ui.textColor),
                     fontSize = ui.labelSize.sp,
                 )
@@ -796,7 +874,7 @@ private fun IconPreview(ui: JinsoningenUiState) {
                 )
             }
             Text(
-                text = "${ui.iconSize}dp · ${ui.iconRoundness}% round",
+                text = stringResource(R.string.ui_preview_icon, ui.iconSize, ui.iconRoundness),
                 color = Color(ui.textColor),
                 fontSize = ui.labelSize.sp,
             )

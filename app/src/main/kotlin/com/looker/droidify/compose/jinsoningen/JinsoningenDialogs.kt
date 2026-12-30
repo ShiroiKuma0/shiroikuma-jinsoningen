@@ -51,12 +51,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.looker.droidify.R
 import com.looker.droidify.jinsoningen.JinsoningenBackup
 import com.looker.droidify.jinsoningen.JinsoningenFonts
 import com.looker.droidify.jinsoningen.JinsoningenUiState
@@ -156,12 +158,12 @@ fun JinsoningenColorPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onPicked(current) }) {
-                Text("OK", color = Color(ui.accentColor))
+                Text(stringResource(R.string.ok), color = Color(ui.accentColor))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(ui.textDimColor))
+                Text(stringResource(R.string.cancel), color = Color(ui.textDimColor))
             }
         },
     )
@@ -224,7 +226,7 @@ fun JinsoningenFontPickerDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(ui.surface),
-        title = { Text("Font", color = Color(ui.accentColor), fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.ui_font), color = Color(ui.accentColor), fontWeight = FontWeight.Bold) },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 items(options) { option ->
@@ -260,7 +262,7 @@ fun JinsoningenFontPickerDialog(onDismiss: () -> Unit) {
                                 },
                             ) {
                                 Text(
-                                    "Remove",
+                                    stringResource(R.string.ui_font_remove),
                                     color = Color(ui.warnColor),
                                     fontSize = ui.labelSize.sp,
                                 )
@@ -276,11 +278,11 @@ fun JinsoningenFontPickerDialog(onDismiss: () -> Unit) {
                     importLauncher.launch(arrayOf("font/*", "application/octet-stream", "*/*"))
                 },
             ) {
-                Text("Import font…", color = Color(ui.accentColor))
+                Text(stringResource(R.string.ui_font_import), color = Color(ui.accentColor))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = Color(ui.textDimColor)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_close), color = Color(ui.textDimColor)) }
         },
     )
 }
@@ -289,7 +291,7 @@ fun JinsoningenFontPickerDialog(onDismiss: () -> Unit) {
 
 /**
  * The Export / Import panel in the Kōjiki sheet format: the whole panel is one bordered rounded
- * box inset from the screen edges, with a centred bold title over a dim intro, the backup folder
+ * box inset from the screen edges, with a centred bold title over a dim intro, the backup directory
  * as its own bordered tappable box (red until it is set), the newest backup found there, a flat
  * yellow-tinted checklist between thin dividers, and an ArcaneChat button bar — Cancel alone on
  * the left, Import and Export grouped right, all fully round pills.
@@ -340,13 +342,13 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                 val restored = JinsoningenBackup.restore(context, bytes, selected)
                 ui.reload()
                 InfoState(
-                    title = "Import finished",
-                    message = "$restored categories restored.",
+                    title = context.getString(R.string.ui_import_finished),
+                    message = context.resources.getQuantityString(R.plurals.ui_restored, restored, restored),
                     success = true,
                     restart = true,
                 )
             }.getOrElse {
-                InfoState("Import failed", it.message ?: "Unknown error", success = false)
+                InfoState(context.getString(R.string.ui_import_failed), it.message ?: context.getString(R.string.ui_unknown_error), success = false)
             }
         }
     }
@@ -365,7 +367,7 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
         ) {
             Column {
                 Text(
-                    text = "Export / Import",
+                    text = stringResource(R.string.ui_export_import),
                     color = Color(ui.accentColor),
                     fontWeight = FontWeight.Bold,
                     fontSize = ui.headingSize.sp,
@@ -373,15 +375,14 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = "Carry every setting to another install: tick what to take, then " +
-                        "Export to the backup folder or Import from a backup file.",
+                    text = stringResource(R.string.ui_panel_intro),
                     color = Color(ui.textDimColor),
                     fontSize = ui.labelSize.sp,
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Spacer(Modifier.height(12.dp))
 
-                // The backup folder box — red until it is set, yellow once it is.
+                // The backup directory box — red until it is set, yellow once it is.
                 val dirUnset = ui.exportDir.isBlank()
                 Box(
                     Modifier
@@ -397,13 +398,13 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                 ) {
                     Column {
                         Text(
-                            text = "Backup folder",
+                            text = stringResource(R.string.ui_backup_directory),
                             color = Color(ui.textDimColor),
                             fontSize = ui.labelSize.sp,
                         )
                         Text(
                             text = if (dirUnset) {
-                                "No backup directory set — tap to choose one"
+                                stringResource(R.string.ui_no_backup_directory_tap)
                             } else {
                                 JinsoningenBackup.treeDisplayName(context, Uri.parse(ui.exportDir))
                             },
@@ -415,8 +416,10 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                 }
                 Text(
                     text = lastBackup?.let {
-                        "Last backup: ${it.first} · ${JinsoningenBackup.formatTimestamp(it.second)}"
-                    } ?: "No backup found in this folder yet",
+                        stringResource(
+                            R.string.ui_last_backup, it.first, JinsoningenBackup.formatTimestamp(it.second),
+                        )
+                    } ?: stringResource(R.string.ui_no_backup_found),
                     color = Color(ui.textDimColor),
                     fontSize = ui.labelSize.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
@@ -431,7 +434,7 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                     val allOn = checks.values.all { it }
                     ChecklistRow(
                         ui = ui,
-                        label = "Select all",
+                        label = stringResource(R.string.ui_select_all),
                         checked = allOn,
                         bold = true,
                         onToggle = {
@@ -441,7 +444,7 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                     JinsoningenBackup.Cat.entries.forEach { cat ->
                         ChecklistRow(
                             ui = ui,
-                            label = cat.label,
+                            label = stringResource(cat.title),
                             checked = checks[cat] ?: false,
                             onToggle = { checks[cat] = !(checks[cat] ?: false) },
                         )
@@ -456,13 +459,13 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PillButton(ui, "Cancel", onClick = onDismiss)
+                    PillButton(ui, stringResource(R.string.cancel), onClick = onDismiss)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton(ui, "Import") {
+                        PillButton(ui, stringResource(R.string.ui_import)) {
                             if (checks.none { it.value }) {
                                 info = InfoState(
-                                    "Import failed",
-                                    "No categories selected.",
+                                    context.getString(R.string.ui_import_failed),
+                                    context.getString(R.string.ui_no_categories),
                                     success = false,
                                 )
                             } else {
@@ -471,18 +474,18 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                                 )
                             }
                         }
-                        PillButton(ui, "Export") {
+                        PillButton(ui, stringResource(R.string.ui_export)) {
                             val selected = checks.filterValues { it }.keys
                             when {
                                 selected.isEmpty() -> info = InfoState(
-                                    "Export failed",
-                                    "No categories selected.",
+                                    context.getString(R.string.ui_export_failed),
+                                    context.getString(R.string.ui_no_categories),
                                     success = false,
                                 )
 
                                 ui.exportDir.isBlank() -> info = InfoState(
-                                    "Export failed",
-                                    "No backup directory set.",
+                                    context.getString(R.string.ui_export_failed),
+                                    context.getString(R.string.ui_no_backup_directory),
                                     success = false,
                                 )
 
@@ -505,16 +508,20 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                                             )
                                         }
                                         InfoState(
-                                            title = "Export finished",
-                                            message = "$name\n" +
-                                                "${JinsoningenBackup.humanSize(bytes.size.toLong())}" +
-                                                " · ${selected.size} categories",
+                                            title = context.getString(R.string.ui_export_finished),
+                                            message = context.resources.getQuantityString(
+                                                R.plurals.ui_exported,
+                                                selected.size,
+                                                name,
+                                                JinsoningenBackup.humanSize(bytes.size.toLong()),
+                                                selected.size,
+                                            ),
                                             success = true,
                                         )
                                     }.getOrElse {
                                         InfoState(
-                                            "Export failed",
-                                            it.message ?: "Unknown error",
+                                            context.getString(R.string.ui_export_failed),
+                                            it.message ?: context.getString(R.string.ui_unknown_error),
                                             success = false,
                                         )
                                     }
@@ -602,13 +609,13 @@ private fun JinsoningenInfoDialog(
         text = { Text(text = state.message, color = Color(ui.textColor)) },
         confirmButton = {
             if (state.restart) {
-                PillButton(ui, "Restart now", onClick = onRestart)
+                PillButton(ui, stringResource(R.string.ui_restart_now), onClick = onRestart)
             } else {
-                PillButton(ui, "OK", onClick = onAcknowledge)
+                PillButton(ui, stringResource(R.string.ok), onClick = onAcknowledge)
             }
         },
         dismissButton = {
-            if (state.restart) PillButton(ui, "Later", onClick = onAcknowledge)
+            if (state.restart) PillButton(ui, stringResource(R.string.ui_later), onClick = onAcknowledge)
         },
     )
 }

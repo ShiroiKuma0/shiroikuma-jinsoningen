@@ -210,7 +210,7 @@ class StateExportService : Service() {
                 return
             }
         } ?: run {
-            reply("ERROR:the backup folder could not be written to")
+            reply("ERROR:the backup directory could not be written to")
             return
         }
 
@@ -225,7 +225,7 @@ class StateExportService : Service() {
 
     /**
      * Atomic write to a plain directory: `.part` first, renamed only once the archive is whole,
-     * and deleted on any failure — a cancelled or killed export leaves the folder exactly as it
+     * and deleted on any failure — a cancelled or killed export leaves the directory exactly as it
      * found it.
      */
     private fun writeToDirectory(dir: File, payload: ByteArray): String? {

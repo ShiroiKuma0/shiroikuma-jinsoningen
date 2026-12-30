@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.ColorUtils
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -102,6 +104,27 @@ class JinsoningenUiState(context: Context) {
     var recentColors by mutableStateOf(config.recentColors())
         private set
 
+    /** The [ColorRole]s and [Measure]s that are not at their defaults, by key. */
+    private val knobs = mutableStateMapOf<String, Int>().also(::readKnobs)
+
+    private fun readKnobs(into: MutableMap<String, Int>) {
+        into.clear()
+        (ColorRole.entries.map { it.key } + Measure.entries.map { it.key }).forEach { key ->
+            config.knobOrNull(key)?.let { into[key] = it }
+        }
+    }
+
+    fun role(role: ColorRole): Int = knobs[role.key] ?: when (val default = role.default) {
+        is RoleDefault.Accent ->
+            ColorUtils.blendARGB(background, accentColor, default.percent / 100f)
+
+        RoleDefault.Ground -> background
+        is RoleDefault.Fixed -> default.argb
+    }
+
+    /** In the measure's own unit. */
+    fun measure(measure: Measure): Float = (knobs[measure.key] ?: measure.default) / 100f
+
     /** Bumped whenever a font is imported or deleted, so pickers recompose. */
     var fontRevision by mutableIntStateOf(0)
         private set
@@ -164,6 +187,26 @@ class JinsoningenUiState(context: Context) {
         }
         config.rememberColor(value)
         recentColors = config.recentColors()
+        notifyChanged()
+    }
+
+    fun updateRole(role: ColorRole, value: Int) {
+        config.setKnob(role.key, value)
+        knobs[role.key] = value
+        config.rememberColor(value)
+        recentColors = config.recentColors()
+        notifyChanged()
+    }
+
+    /** [hundredths] of the measure's unit. */
+    fun updateMeasure(measure: Measure, hundredths: Int) {
+        config.setKnob(measure.key, hundredths)
+        knobs[measure.key] = hundredths
+        notifyChanged()
+    }
+
+    fun resetFilterOrder() {
+        config.resetFilterOrder()
         notifyChanged()
     }
 
@@ -239,6 +282,7 @@ class JinsoningenUiState(context: Context) {
         indentStep = config.indentStep
         exportDir = config.exportDir
         recentColors = config.recentColors()
+        readKnobs(knobs)
         // Imported fonts may have been replaced on disk under a memoised family.
         JinsoningenFonts.invalidate()
         fontRevision++

@@ -9,7 +9,9 @@ package com.looker.droidify.jinsoningen
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.annotation.StringRes
 import com.fasterxml.jackson.core.JsonToken
+import com.looker.droidify.R
 import com.looker.droidify.database.Database
 import com.looker.droidify.datastore.CustomButtonRepository
 import com.looker.droidify.datastore.SettingsRepository
@@ -62,12 +64,19 @@ object JinsoningenBackup {
     const val MIME_ZIP = "application/zip"
 
     /** A tickable unit of the backup. [id] is both the zip entry base and the automation id. */
-    enum class Cat(val id: String, val label: String, val onByDefault: Boolean = true) {
-        UI("ui", "白い熊 人造人間 UI (colours, fonts, sizes)"),
-        SETTINGS("settings", "App settings (theme, updates, installer, proxy, sync)"),
-        REPOSITORIES("repositories", "Repositories"),
-        CUSTOM_BUTTONS("custom_buttons", "Custom app-detail buttons"),
-        FONTS("fonts", "Imported fonts"),
+    enum class Cat(
+        val id: String,
+        /** What the automation contract calls it: the same in every language. */
+        val label: String,
+        /** What the Export / Import panel calls it. */
+        @param:StringRes val title: Int,
+        val onByDefault: Boolean = true,
+    ) {
+        UI("ui", "白い熊 人造人間 UI (colours, fonts, sizes)", R.string.ui_cat_ui),
+        SETTINGS("settings", "App settings (theme, updates, installer, proxy, sync)", R.string.ui_cat_settings),
+        REPOSITORIES("repositories", "Repositories", R.string.ui_cat_repositories),
+        CUSTOM_BUTTONS("custom_buttons", "Custom app-detail buttons", R.string.ui_cat_custom_buttons),
+        FONTS("fonts", "Imported fonts", R.string.ui_cat_fonts),
         ;
 
         /** Entry name inside the zip. Fonts are a directory of the original files. */
@@ -196,10 +205,10 @@ object JinsoningenBackup {
                 parent,
                 MIME_ZIP,
                 "$finalName.part",
-            ) ?: error("The backup folder could not be written to.")
+            ) ?: error(context.getString(R.string.ui_directory_not_writable))
             partUri = part
             context.contentResolver.openOutputStream(part)?.use { it.write(bytes) }
-                ?: error("The backup folder could not be written to.")
+                ?: error(context.getString(R.string.ui_directory_not_writable))
             DocumentsContract.renameDocument(context.contentResolver, part, finalName)
             finalName
         }.getOrElse { failure ->
@@ -429,7 +438,7 @@ object JinsoningenBackup {
         best
     }.getOrNull()
 
-    /** The chosen folder's own display name, for the row that shows where backups go. */
+    /** The chosen directory's own display name, for the row that shows where backups go. */
     fun treeDisplayName(context: Context, treeUri: Uri): String = runCatching {
         val document = DocumentsContract.buildDocumentUriUsingTree(
             treeUri,

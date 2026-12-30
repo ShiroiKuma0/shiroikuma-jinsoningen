@@ -3,6 +3,61 @@
 Everything this fork adds on top of stock [Droid-ify](https://github.com/Droid-ify/client).
 Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 
+## Unreleased
+
+### Upstream Droid-ify v0.7.9
+
+Rebased onto upstream **`v0.7.9`** (the previous base was `v0.7.8`). The build counter restarts at `+001`; the version code goes on rising.
+
+What the sync brings, and what it meets in our fork:
+
+- Installation moved into its own screen, `InstallActivity`, which is not kept in the history. The fork’s theming still starts before the main screen is created.
+- Installs on Android 11 and below and other installation issues fixed; the Shizuku permission listener is removed after its answer and on cancel. The fork’s own Shizuku package check is kept.
+- “Delete APK on install” is on by default for every installer type, and the Settings import accepts any file type. The fork’s Settings page keeps its own labels and backup names.
+- Crashes fixed on Android 6 (serialization), Android 13 (a system bug) and in the background service timeout; sync can be cancelled, and a repository disabled mid-sync no longer crashes.
+- Download state is observed in the view lifecycle, and the app detail title is hidden when the page is at its top.
+- Translations updated across many languages; the en-SHAW locale no longer overrides en and en-US.
+- Upstream’s CI workflows, including the new `notify.yml`, stay off on `custom`, as before.
+
+Upstream’s own notes for this release, verbatim:
+
+# Fixes
+- Improved installer security
+- Session install on Android 11 and below [(#10)](https://codeberg.org/droidify/client/pulls/10)
+- Other installation issues [(#13)](https://codeberg.org/droidify/client/pulls/13)
+- APK file permission on Android 6.x
+- Release file name checked before install
+- Signature mismatch now counted as invalid
+- Background service timeout crash
+- Android 13 system bug crash
+- Network calls cleanup faster [(#14)](https://codeberg.org/droidify/client/pulls/14)
+- Repo sync can be cancelled without freezing
+- Settings import accepts any file MIME type
+- en-SHAW no longer overrides en/en-US
+- Download state observed correctly
+- Unknown cache files no longer deleted
+
+# Changes
+- App detail title hidden when at top.
+- Delete APK on install is now enabled by default, unless you modified it previously
+- Improved performance across the app
+
+### 白い熊 人造人間
+
+- The app list has the full house filter look. Under the search field a share bar shows how many apps are not installed, up to date or have an update; a tap chooses that state, a second tap shows all again.
+- The fold button opens all filters in place: State with counts, Category, Repository and Sort by. In the small size each group is one line that scrolls; “All” wraps every chip into view. The panel stays open until it is folded, also after a restart, scrolls away with the list and comes back when the list is scrolled up.
+- State, category and repository can be combined, and they apply to all three tabs; before, a category applied to Explore only and excluded a repository. Installed offers two states, Updates none.
+- Every category has its icon and a colour by kind: light blue for words and talk, green for system and control, heavy blue for the net, orange for play and media, yellow for everyday tools.
+- The row shows what is on as tokens, or, with nothing on, the pinned filters: Update available, Up to date and Automation to begin with. Holding a chip and dragging it rearranges it within its group, carries it up into the row to pin it, or back down to take it out; a group’s name drags its whole line. Held and let go, a chip explains itself.
+- The tabs are the house tab bar with icons and stand above the search field, so that the share bar is directly under it.
+- The sort icon left the title bar, since the order is among the filters. Favourites and Repositories moved into the ⋮ of the search field. Synchronise is green, the Settings cog yellow; their long-presses are unchanged.
+- Back takes the filters off first, then empties the search, and leaves 族 and the open panel alone.
+- The menus are in the house look: the ⋮ of the search field and the custom buttons’ menu have outlined rows with coloured icons.
+- The UI page has a new section “Filters” with every colour and size of the search field, bar, chips, panel, tabs and menus, and a “Reset filter order” row. All of it, the order and the pins included, travels in the export; restoring the defaults keeps the order and the pins.
+- The whole UI page, its pickers and the Export / Import panel are translated into Japanese; they were English only. They say “directory” throughout.
+- The fast scroller counts the room the open panel takes, and takes the panel along when it jumps.
+- Tests cover the state, category and repository query with its counts, the bar, the panel in both sizes, dragging and pinning, the export of the new settings, and the main screen with filters on every tab.
+
 ## 0.7.8+004 — 2026-12-30
 
 Built on upstream **`v0.7.8`**, the same base as `0.7.8+001`; nothing new from upstream.

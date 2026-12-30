@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import com.looker.droidify.compose.jinsoningen.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +33,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
+import com.looker.droidify.compose.jinsoningen.JinsoningenDropdownMenu
+import com.looker.droidify.compose.jinsoningen.JinsoningenMenuItem
+import com.looker.droidify.jinsoningen.ColorRole
 import com.looker.droidify.datastore.model.CustomButton
 import com.looker.droidify.datastore.model.CustomButtonIcon
 
@@ -91,24 +92,30 @@ fun CustomButtonsSettingItem(
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_more_vert),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.fl_more),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    DropdownMenu(
+                    JinsoningenDropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false },
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.custom_buttons_export)) },
+                        JinsoningenMenuItem(
+                            label = stringResource(R.string.custom_buttons_export),
+                            icon = R.drawable.ic_fl_file_upload,
+                            color = ColorRole.MENU_SHARE,
+                            opens = true,
                             onClick = {
                                 showMenu = false
                                 onExport()
                             },
                             enabled = buttons.isNotEmpty(),
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.custom_buttons_import)) },
+                        JinsoningenMenuItem(
+                            label = stringResource(R.string.custom_buttons_import),
+                            icon = R.drawable.ic_fl_file_download,
+                            color = ColorRole.MENU_SYNC,
+                            opens = true,
                             onClick = {
                                 showMenu = false
                                 onImport()

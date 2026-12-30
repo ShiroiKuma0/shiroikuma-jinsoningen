@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M21 12V6C21 4.92 20.11 3.98 18.98 3.98H18V2.02H15.98V3.98H8.02V2.02H6V3.98H5.02C3.89 3.98 3 4.92 3 6V20.02C3 21.09 3.89 21.98 5.02 21.98H12V20.02H5.02V9.98H18.98V12H21ZM18.98 8.02H5.02V6H18.98V8.02ZM15.66 20.02C16.08 21.47 17.39 22.5 18.98 22.5C20.95 22.5 22.5 20.95 22.5 18.98C22.5 17.06 20.95 15.52 18.98 15.52C18.05 15.52 17.2 15.89 16.55 16.5H18V18H14.02V14.02H15.52V15.42C16.41 14.53 17.62 14.02 18.98 14.02C21.75 14.02 24 16.22 24 18.98C24 21.75 21.75 24 18.98 24C16.59 24 14.58 22.27 14.11 20.02H15.66Z" />
+</vector>

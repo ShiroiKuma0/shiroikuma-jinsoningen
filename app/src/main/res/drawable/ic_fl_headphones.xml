@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12 3C7.03 3 3 7.03 3 12V18.98C3 20.11 3.89 21 5.02 21H9V12.98H5.02V12C5.02 8.11 8.11 5.02 12 5.02C15.89 5.02 18.98 8.11 18.98 12V12.98H15V21H18.98C20.11 21 21 20.11 21 18.98V12C21 7.03 16.97 3 12 3ZM6.98 15V18.98H5.02V15H6.98ZM18.98 18.98H17.02V15H18.98V18.98Z" />
+</vector>

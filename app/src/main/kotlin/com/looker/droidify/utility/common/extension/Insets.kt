@@ -40,7 +40,8 @@ fun RecyclerView.systemBarsPadding(
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.updatePadding(
                 if (InsetSides.LEFT in allowedSides) insets.left else 0,
-                if (InsetSides.TOP in allowedSides) insets.top else 0,
+                // shiroikuma fork: the app list keeps room for the fold-under here.
+                if (InsetSides.TOP in allowedSides) insets.top else view.paddingTop,
                 if (InsetSides.RIGHT in allowedSides) insets.right else 0,
                 if (InsetSides.BOTTOM in allowedSides) {
                     insets.bottom + fabPadding

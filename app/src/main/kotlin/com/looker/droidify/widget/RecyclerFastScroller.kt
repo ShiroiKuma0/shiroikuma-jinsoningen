@@ -15,7 +15,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 @SuppressLint("ClickableViewAccessibility")
-class RecyclerFastScroller(private val recyclerView: RecyclerView) {
+class RecyclerFastScroller(
+    private val recyclerView: RecyclerView,
+    /** shiroikuma fork: how far a drag of the thumb took the list, which reports no distance. */
+    private val onJump: ((dy: Int) -> Unit)? = null,
+) {
     companion object {
         private const val TRANSITION_IN = 100L
         private const val TRANSITION_OUT = 200L
@@ -92,7 +96,8 @@ class RecyclerFastScroller(private val recyclerView: RecyclerView) {
             }.height()
             val scrollCount = count - recyclerView.height / itemHeight
             scrollCount > 0 && run {
-                val range = count * itemHeight
+                // shiroikuma fork: the room for the fold-under scrolls with the rows.
+                val range = count * itemHeight + recyclerView.paddingTop
                 val thumbHeight = max(
                     recyclerView.height * recyclerView.height / range,
                     thumbDrawable.intrinsicHeight
@@ -117,13 +122,15 @@ class RecyclerFastScroller(private val recyclerView: RecyclerView) {
         }
     }
 
-    private fun currentOffset(itemHeight: Int, range: Int): Float {
+    private fun currentPosition(itemHeight: Int): Int {
         val view = recyclerView.getChildAt(0)
         val position = recyclerView.getChildAdapterPosition(view)
-        val positionOffset = -view.top
-        val scrollPosition = position * itemHeight + positionOffset
-        return scrollPosition.toFloat() / (range - recyclerView.height)
+        val positionOffset = recyclerView.paddingTop - view.top
+        return position * itemHeight + positionOffset
     }
+
+    private fun currentOffset(itemHeight: Int, range: Int): Float =
+        currentPosition(itemHeight).toFloat() / (range - recyclerView.height)
 
     private fun scroll(
         itemHeight: Int,
@@ -136,7 +143,9 @@ class RecyclerFastScroller(private val recyclerView: RecyclerView) {
         val position = scrollPosition / itemHeight
         val positionOffset = scrollPosition - position * itemHeight
         val layoutManager = recyclerView.layoutManager as LinearLayoutManager
+        val before = currentPosition(itemHeight)
         layoutManager.scrollToPositionWithOffset(position, -positionOffset)
+        onJump?.invoke(scrollPosition - before)
     }
 
     private val touchListener = object : RecyclerView.OnItemTouchListener {

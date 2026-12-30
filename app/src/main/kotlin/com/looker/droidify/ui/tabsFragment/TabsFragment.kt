@@ -1,19 +1,13 @@
 package com.looker.droidify.ui.tabsFragment
 
-import android.animation.ValueAnimator
-import android.content.Context
-import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.DrawableRes
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -21,39 +15,32 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.elevation.SurfaceColors
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.ShapeAppearanceModel
-import com.google.android.material.tabs.TabLayoutMediator
 import com.looker.droidify.R
 import com.looker.droidify.database.Database
 import com.looker.droidify.databinding.TabsToolbarBinding
 import com.looker.droidify.datastore.extension.sortOrderName
 import com.looker.droidify.datastore.model.SortOrder
 import com.looker.droidify.datastore.model.supportedSortOrders
-import com.looker.droidify.jinsoningen.JinsoningenFilterRow
-import com.looker.droidify.model.ProductItem
+import com.looker.droidify.jinsoningen.ColorRole
+import com.looker.droidify.jinsoningen.FilterChip
+import com.looker.droidify.jinsoningen.FilterGroup
+import com.looker.droidify.jinsoningen.FilterLook
+import com.looker.droidify.jinsoningen.FilterModel
+import com.looker.droidify.jinsoningen.JinsoningenCategories
+import com.looker.droidify.jinsoningen.JinsoningenMenu
+import com.looker.droidify.jinsoningen.JinsoningenTabBar
+import com.looker.droidify.jinsoningen.ProductFilter
+import com.looker.droidify.jinsoningen.ProductState
 import com.looker.droidify.service.Connection
 import com.looker.droidify.service.SyncService
 import com.looker.droidify.ui.ScreenFragment
 import com.looker.droidify.ui.appList.AppListFragment
 import com.looker.droidify.utility.common.device.Huawei
-import com.looker.droidify.utility.common.extension.dp
-import com.looker.droidify.utility.common.extension.getMutatedIcon
-import com.looker.droidify.utility.common.extension.selectableBackground
-import com.looker.droidify.utility.common.extension.systemBarsPadding
 import com.looker.droidify.utility.common.sdkAbove
 import com.looker.droidify.utility.extension.mainActivity
-import com.looker.droidify.utility.extension.resources.sizeScaled
-import com.looker.droidify.widget.DividerConfiguration
-import com.looker.droidify.widget.StableRecyclerAdapter
-import com.looker.droidify.widget.addDivider
 import dagger.hilt.android.AndroidEntryPoint
-import kotlin.math.abs
 import kotlinx.coroutines.launch
 import com.looker.droidify.R.string as stringRes
 
@@ -63,7 +50,6 @@ class TabsFragment : ScreenFragment() {
     enum class BackAction {
         ProductAll,
         ClearSearch,
-        HideSections,
         None,
     }
 
@@ -74,54 +60,25 @@ class TabsFragment : ScreenFragment() {
 
     companion object {
         private const val STATE_SEARCH_QUERY = "searchQuery"
-        private const val STATE_SHOW_SECTIONS = "showSections"
     }
 
-    private class Layout(view: TabsToolbarBinding) {
-        val searchField = view.searchField
-        val tabs = view.tabs
-        val filterRow = view.filterRow
-    }
-
-    // shiroikuma fork: what the filter row and the search field show, kept to redraw them.
-    private var currentSection: ProductItem.Section = ProductItem.Section.All
+    // shiroikuma fork: what the filter head shows, kept to redraw it.
     private var currentSortOrder: SortOrder = SortOrder.UPDATED
-    private var hasSections = false
     private val foundCounts = mutableMapOf<AppListFragment.Source, Int>()
 
     private val currentSource: AppListFragment.Source
         get() = AppListFragment.Source.entries[viewPager?.currentItem ?: 0]
 
-    private var favouritesItem: MenuItem? = null
-    private var sortOrderMenu: Pair<MenuItem, List<MenuItem>>? = null
     private var syncRepositoriesMenuItem: MenuItem? = null
-    private var layout: Layout? = null
-    private var sectionsList: RecyclerView? = null
-    private var sectionsAdapter: SectionsAdapter? = null
     private var viewPager: ViewPager2? = null
     private var onBackPressedCallback: OnBackPressedCallback? = null
-
-    private var showSections = false
-        set(value) {
-            if (field != value) {
-                field = value
-                viewModel.showSections.value = value
-                layout?.tabs?.let {
-                    for (index in 0..<it.childCount) {
-                        it.getChildAt(index)!!.isEnabled = !value
-                    }
-                }
-                updateFilterRow()
-                if (((sectionsList?.parent as? View)?.height ?: 0) > 0) {
-                    animateSectionsList()
-                }
-            }
-        }
 
     /** Read by the pages as they are created — see [AppListFragment.onViewCreated]. */
     internal var searchQuery = ""
         private set
-    internal val sistersOnly: Boolean get() = viewModel.sistersOnly.value
+    internal val foldUnderInset: Int get() = _tabsBinding?.filterHead?.foldUnder?.inset ?: 0
+    internal fun filterFor(source: AppListFragment.Source): ProductFilter =
+        viewModel.filter.value.on(source)
 
     private var pendingSearchQuery: String? = null
 
@@ -134,8 +91,6 @@ class TabsFragment : ScreenFragment() {
             }
         },
     )
-
-    private var sectionsAnimator: ValueAnimator? = null
 
     private var needSelectUpdates = false
 
@@ -155,14 +110,6 @@ class TabsFragment : ScreenFragment() {
         super.onViewCreated(view, savedInstanceState)
         syncConnection.bind(requireContext())
 
-        sectionsAdapter = SectionsAdapter {
-            if (showSections) {
-                viewModel.setSection(it)
-                sectionsList?.scrollToPosition(0)
-                showSections = false
-            }
-        }
-
         mainActivity.onToolbarCreated(toolbar)
         toolbar.title = getString(stringRes.application_name)
 
@@ -174,38 +121,10 @@ class TabsFragment : ScreenFragment() {
             }
 
             syncRepositoriesMenuItem = add(0, R.id.toolbar_sync, 0, stringRes.sync_repositories)
-                .setIcon(toolbar.context.getMutatedIcon(R.drawable.ic_sync))
+                .setIcon(toolbarIcon(R.drawable.ic_sync, ColorRole.MENU_SYNC))
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 .setOnMenuItemClickListener {
                     syncConnection.binder?.sync(SyncService.SyncRequest.MANUAL)
-                    true
-                }
-
-            sortOrderMenu = addSubMenu(0, 0, 0, stringRes.sorting_order)
-                .setIcon(toolbar.context.getMutatedIcon(R.drawable.ic_sort))
-                .let { menu ->
-                    menu.item.setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                    val menuItems = supportedSortOrders().map { sortOrder ->
-                        menu.add(context.sortOrderName(sortOrder))
-                            .setOnMenuItemClickListener {
-                                viewModel.setSortOrder(sortOrder)
-                                true
-                            }
-                    }
-                    menu.setGroupCheckable(0, true, true)
-                    Pair(menu.item, menuItems)
-                }
-
-            favouritesItem = add(1, 0, 0, stringRes.favourites)
-                .setIcon(toolbar.context.getMutatedIcon(R.drawable.ic_favourite_checked))
-                .setOnMenuItemClickListener {
-                    view.post { mainActivity.navigateFavourites() }
-                    true
-                }
-
-            add(1, 0, 0, stringRes.repositories)
-                .setOnMenuItemClickListener {
-                    view.post { mainActivity.navigateRepositories() }
                     true
                 }
 
@@ -213,7 +132,7 @@ class TabsFragment : ScreenFragment() {
             // it can carry a long-press. Tap = Settings; long-press = straight to the
             // 白い熊 人造人間 UI page (wired below, once the toolbar has inflated its views).
             add(1, R.id.toolbar_settings, 0, stringRes.settings)
-                .setIcon(toolbar.context.getMutatedIcon(R.drawable.ic_settings))
+                .setIcon(toolbarIcon(R.drawable.ic_settings, ColorRole.MENU_VIEW))
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 .setOnMenuItemClickListener {
                     view.post { mainActivity.navigatePreferences() }
@@ -246,25 +165,20 @@ class TabsFragment : ScreenFragment() {
         searchQuery = savedInstanceState?.getString(STATE_SEARCH_QUERY).orEmpty()
         setSearchQuery(searchQuery)
 
-        val toolbarExtra = fragmentBinding.toolbarExtra
-        toolbarExtra.addView(tabsBinding.root)
-        val layout = Layout(tabsBinding)
-        this.layout = layout
-        layout.searchField.query = searchQuery
-        layout.searchField.onQueryChange = { query ->
+        fragmentBinding.toolbarExtra.addView(tabsBinding.root)
+        val head = tabsBinding.filterHead
+        head.searchField.query = searchQuery
+        head.searchField.onQueryChange = { query ->
             if (query != searchQuery) setSearchQuery(query)
         }
-        layout.filterRow.onSistersClick = { viewModel.setSistersOnly(!sistersOnly) }
-        layout.filterRow.onFoldClick = {
-            if (hasSections && currentSource.sections) showSections = !showSections
-        }
-        layout.filterRow.onClearAll = {
-            viewModel.setSistersOnly(false)
-            viewModel.setSection(ProductItem.Section.All)
+        head.searchField.onMore = ::showMenu
+        head.onSisters = { on -> viewModel.updateFilter { it.copy(sistersOnly = on) } }
+        head.onChoose = ::choose
+        head.onClearAll = {
+            viewModel.updateFilter { ProductFilter() }
             viewModel.setSortOrder(SortOrder.UPDATED)
         }
-
-        showSections = (savedInstanceState?.getByte(STATE_SHOW_SECTIONS)?.toInt() ?: 0) != 0
+        head.onOpenUiPage = { view.post { mainActivity.navigateJinsoningenUi() } }
 
         val content = fragmentBinding.fragmentContent
 
@@ -281,28 +195,40 @@ class TabsFragment : ScreenFragment() {
             offscreenPageLimit = 1
         }
 
-        viewPager?.let {
-            TabLayoutMediator(layout.tabs, it) { tab, position ->
-                tab.text = getString(AppListFragment.Source.entries[position].titleResId)
-            }.attach()
+        tabsBinding.tabs.tabs = AppListFragment.Source.entries.map { source ->
+            JinsoningenTabBar.Tab(getString(source.titleResId), source.tabIcon, source.tabColor)
         }
+        tabsBinding.tabs.onSelect = { viewPager?.currentItem = it }
+
+        // The fold-under lies over the top of the lists, which keep room for it and take it along.
+        content.addView(
+            head.foldUnder,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        head.foldUnder.onInset = { inset -> productFragments.forEach { it.setTopInset(inset) } }
 
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 launch {
-                    viewModel.sections.collect(::updateSections)
+                    viewModel.sections.collect { updateHead() }
                 }
                 launch {
-                    viewModel.sortOrder.collect(::updateOrder)
-                }
-                launch {
-                    viewModel.currentSection.collect(::updateSection)
-                }
-                launch {
-                    viewModel.sistersOnly.collect { sistersOnly ->
-                        updateFilterRow()
-                        productFragments.forEach { it.setSistersOnly(sistersOnly) }
+                    viewModel.sortOrder.collect {
+                        currentSortOrder = it
+                        updateHead()
                     }
+                }
+                launch {
+                    viewModel.filter.collect {
+                        updateHead()
+                        productFragments.forEach { page -> page.setFilter(filterFor(page.source)) }
+                    }
+                }
+                launch {
+                    viewModel.stateCounts.collect { updateHead() }
                 }
                 launch {
                     viewModel.totals.collect { updateCounts() }
@@ -339,47 +265,6 @@ class TabsFragment : ScreenFragment() {
             }
         }
 
-        val backgroundPath = ShapeAppearanceModel.builder()
-            .setAllCornerSizes(
-                context?.resources?.getDimension(R.dimen.shape_large_corner) ?: 0F,
-            )
-            .build()
-        val sectionBackground = MaterialShapeDrawable(backgroundPath)
-        val color = SurfaceColors.SURFACE_3.getColor(requireContext())
-        sectionBackground.fillColor = ColorStateList.valueOf(color)
-        val sectionsList = RecyclerView(toolbar.context).apply {
-            id = R.id.sections_list
-            layoutManager = LinearLayoutManager(context)
-            isMotionEventSplittingEnabled = false
-            isVerticalScrollBarEnabled = false
-            setHasFixedSize(true)
-            adapter = sectionsAdapter
-            sectionsAdapter?.let { addDivider(it::configureDivider) }
-            background = sectionBackground
-            elevation = 4.dp.toFloat()
-            content.addView(this)
-            val margins = 8.dp
-            (layoutParams as ViewGroup.MarginLayoutParams).setMargins(margins, margins, margins, 0)
-            visibility = View.GONE
-            systemBarsPadding(fabPadding = 0)
-        }
-        this.sectionsList = sectionsList
-
-        var lastContentHeight = -1
-        content.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
-            val initial = lastContentHeight <= 0
-            val contentHeight = bottom - top
-            if (lastContentHeight != contentHeight) {
-                lastContentHeight = contentHeight
-                if (initial) {
-                    sectionsList.layoutParams.height = if (showSections) contentHeight else 0
-                    sectionsList.isVisible = showSections
-                    sectionsList.requestLayout()
-                } else {
-                    animateSectionsList()
-                }
-            }
-        }
         onBackPressedCallback = object : OnBackPressedCallback(enabled = false) {
             override fun handleOnBackPressed() {
                 performOnBackPressed()
@@ -406,17 +291,10 @@ class TabsFragment : ScreenFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
 
-        favouritesItem = null
-        sortOrderMenu = null
         syncRepositoriesMenuItem = null
-        layout = null
-        sectionsList = null
-        sectionsAdapter = null
         viewPager = null
 
         syncConnection.unbind(requireContext())
-        sectionsAnimator?.cancel()
-        sectionsAnimator = null
 
         _tabsBinding = null
         onBackPressedCallback = null
@@ -426,7 +304,6 @@ class TabsFragment : ScreenFragment() {
         super.onSaveInstanceState(outState)
 
         outState.putString(STATE_SEARCH_QUERY, searchQuery)
-        outState.putByte(STATE_SHOW_SECTIONS, if (showSections) 1 else 0)
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
@@ -441,15 +318,11 @@ class TabsFragment : ScreenFragment() {
     private fun performOnBackPressed() {
         when (viewModel.backAction.value) {
             BackAction.ProductAll -> {
-                viewModel.setSection(ProductItem.Section.All)
+                viewModel.updateFilter { ProductFilter(sistersOnly = it.sistersOnly) }
             }
 
             BackAction.ClearSearch -> {
-                layout?.searchField?.query = ""
-            }
-
-            BackAction.HideSections -> {
-                showSections = false
+                _tabsBinding?.filterHead?.searchField?.query = ""
             }
 
             BackAction.None -> {
@@ -485,50 +358,157 @@ class TabsFragment : ScreenFragment() {
         }
     }
 
-    private fun updateOrder(sortOrder: SortOrder) {
-        sortOrderMenu!!.second[sortOrder.ordinal].isChecked = true
-        currentSortOrder = sortOrder
-        updateFilterRow()
+    private fun toolbarIcon(@DrawableRes icon: Int, color: ColorRole) =
+        FilterLook(toolbar.context).run { icon(icon, color(color)) }
+
+    /** shiroikuma fork: the ⋮ of the search field. */
+    private fun showMenu(anchor: View) {
+        val items = listOf(
+            JinsoningenMenu.Item(
+                label = getString(stringRes.favourites),
+                icon = R.drawable.ic_fl_favorite,
+                color = ColorRole.MENU_VIEW,
+                opens = true,
+                onClick = { view?.post { mainActivity.navigateFavourites() } },
+            ),
+            JinsoningenMenu.Item(
+                label = getString(stringRes.repositories),
+                icon = R.drawable.ic_fl_dns,
+                color = ColorRole.MENU_VIEW,
+                opens = true,
+                onClick = { view?.post { mainActivity.navigateRepositories() } },
+            ),
+        )
+        JinsoningenMenu(anchor.context, items).show(anchor)
     }
 
-    /** shiroikuma fork: the filter row holds 族, then a token for each filter that is on. */
-    private fun updateFilterRow() {
-        val layout = layout ?: return
-        val source = currentSource
-        val section = currentSection.takeIf { source.sections }
-        val unfold = { showSections = !showSections }
-        val tokens = buildList {
-            if (section != null && section !is ProductItem.Section.All) {
-                add(
-                    JinsoningenFilterRow.Token(
-                        label = sectionLabel(section),
-                        onClear = { viewModel.setSection(ProductItem.Section.All) },
-                        onClick = unfold,
-                    ),
-                )
+    private fun choose(group: String, chip: String?) {
+        when (group) {
+            FilterGroup.STATE -> viewModel.updateFilter { filter ->
+                filter.copy(state = ProductState.entries.firstOrNull { it.chipId == chip })
             }
-            if (currentSortOrder != SortOrder.UPDATED) {
-                add(
-                    JinsoningenFilterRow.Token(
-                        label = requireContext().sortOrderName(currentSortOrder),
-                        onClear = { viewModel.setSortOrder(SortOrder.UPDATED) },
-                    ),
-                )
-            }
+
+            GROUP_CATEGORY -> viewModel.updateFilter { it.copy(category = chip) }
+            GROUP_REPOSITORY -> viewModel.updateFilter { it.copy(repositoryId = chip?.toLong()) }
+            FilterGroup.SORT -> viewModel.setSortOrder(
+                SortOrder.entries.firstOrNull { it.name == chip } ?: SortOrder.UPDATED,
+            )
         }
-        layout.filterRow.state = JinsoningenFilterRow.State(
-            sistersOnly = sistersOnly,
-            tokens = tokens,
-            baseLabel = section?.takeIf { it is ProductItem.Section.All }?.let(::sectionLabel),
-            canUnfold = source.sections && hasSections,
-            unfolded = showSections,
+    }
+
+    /** shiroikuma fork: the filter head shows what is on, and in its fold-under what there is. */
+    private fun updateHead() {
+        val head = _tabsBinding?.filterHead ?: return
+        val filter = filterFor(currentSource)
+        val sections = viewModel.sections.value
+        head.model = FilterModel(
+            sistersOnly = filter.sistersOnly,
+            groups = listOfNotNull(
+                stateGroup(filter),
+                categoryGroup(sections.categories, filter),
+                repositoryGroup(sections.repositories, filter),
+                sortGroup(),
+            ),
+            defaultPins = listOf(
+                FilterModel.pin(FilterGroup.STATE, ProductState.UPDATABLE.chipId),
+                FilterModel.pin(FilterGroup.STATE, ProductState.UP_TO_DATE.chipId),
+                FilterModel.pin(GROUP_CATEGORY, "Automation"),
+            ),
         )
     }
 
-    private fun sectionLabel(section: ProductItem.Section): String = when (section) {
-        is ProductItem.Section.All -> getString(stringRes.all_applications)
-        is ProductItem.Section.Category -> section.name
-        is ProductItem.Section.Repository -> section.name
+    private fun stateGroup(filter: ProductFilter): FilterGroup? {
+        val states = currentSource.states.ifEmpty { return null }
+        val counts = viewModel.stateCounts.value
+        val all = FilterChip(
+            id = FilterGroup.ALL,
+            label = getString(stringRes.filter_all),
+            icon = R.drawable.ic_fl_grid_view,
+            color = ColorRole.GROUP_STATE,
+            count = counts.values.sum(),
+        )
+        return FilterGroup(
+            id = FilterGroup.STATE,
+            label = getString(stringRes.fl_group_state),
+            icon = R.drawable.ic_fl_layers,
+            color = ColorRole.GROUP_STATE,
+            chips = listOf(all) + states.map { state ->
+                FilterChip(
+                    id = state.chipId,
+                    label = getString(state.label),
+                    icon = state.icon,
+                    color = state.color,
+                    count = counts[state] ?: 0,
+                )
+            },
+            chosen = filter.state?.chipId,
+            default = FilterGroup.ALL,
+        )
+    }
+
+    private fun categoryGroup(categories: List<String>, filter: ProductFilter): FilterGroup? {
+        if (categories.isEmpty()) return null
+        return FilterGroup(
+            id = GROUP_CATEGORY,
+            label = getString(stringRes.fl_group_category),
+            icon = R.drawable.ic_fl_category,
+            color = ColorRole.GROUP_CATEGORY,
+            chips = categories.map { name ->
+                val look = JinsoningenCategories.look(name)
+                FilterChip(id = name, label = name, icon = look.icon, color = look.kind)
+            },
+            chosen = filter.category,
+        )
+    }
+
+    /** With a single repository there is nothing to choose. */
+    private fun repositoryGroup(
+        repositories: List<Pair<Long, String>>,
+        filter: ProductFilter,
+    ): FilterGroup? {
+        if (repositories.size < 2 && filter.repositoryId == null) return null
+        return FilterGroup(
+            id = GROUP_REPOSITORY,
+            label = getString(stringRes.repository),
+            icon = R.drawable.ic_fl_dns,
+            color = ColorRole.GROUP_REPOSITORY,
+            chips = repositories.map { (id, name) ->
+                FilterChip(
+                    id = id.toString(),
+                    label = name,
+                    icon = R.drawable.ic_fl_dns,
+                    color = ColorRole.GROUP_REPOSITORY,
+                )
+            },
+            chosen = filter.repositoryId?.toString(),
+        )
+    }
+
+    private fun sortGroup() = FilterGroup(
+        id = FilterGroup.SORT,
+        label = getString(stringRes.fl_group_sort),
+        icon = R.drawable.ic_fl_sort,
+        color = ColorRole.GROUP_SORT,
+        chips = supportedSortOrders().map { order ->
+            FilterChip(
+                id = order.name,
+                label = requireContext().sortOrderName(order),
+                icon = when (order) {
+                    SortOrder.ADDED -> R.drawable.ic_fl_new_releases
+                    SortOrder.NAME -> R.drawable.ic_fl_sort_by_alpha
+                    else -> R.drawable.ic_fl_update
+                },
+                color = ColorRole.GROUP_SORT,
+            )
+        },
+        chosen = currentSortOrder.name,
+        default = SortOrder.UPDATED.name,
+    )
+
+    internal fun onListScrolled(source: AppListFragment.Source, dy: Int, atTop: Boolean) {
+        if (source == currentSource) {
+            _tabsBinding?.filterHead?.foldUnder?.onListScrolled(dy, atTop)
+        }
     }
 
     internal fun onListLoaded(source: AppListFragment.Source, found: Int) {
@@ -545,63 +525,14 @@ class TabsFragment : ScreenFragment() {
                 AppListFragment.Source.UPDATES -> it.updates
             }
         }
-        layout?.searchField?.setCounts(foundCounts[source], total)
-    }
-
-    private fun updateSections(
-        sectionsList: List<ProductItem.Section>,
-    ) {
-        sectionsAdapter?.sections = sectionsList
-        hasSections = sectionsList.any { it !is ProductItem.Section.All }
-        updateFilterRow()
-    }
-
-    private fun updateSection(section: ProductItem.Section) {
-        currentSection = section
-        updateFilterRow()
-        productFragments.filter { it.source.sections }.forEach { it.setSection(section) }
-    }
-
-    private fun animateSectionsList() {
-        val sectionsList = sectionsList!!
-        val value = if (sectionsList.visibility != View.VISIBLE) {
-            0f
-        } else {
-            sectionsList.height.toFloat() / (sectionsList.parent as View).height
-        }
-        val target = if (showSections) 0.98f else 0f
-        sectionsAnimator?.cancel()
-        sectionsAnimator = null
-
-        if (value != target) {
-            sectionsAnimator = ValueAnimator.ofFloat(value, target).apply {
-                duration = (250 * abs(target - value)).toLong()
-                interpolator = DecelerateInterpolator(2f)
-                addUpdateListener {
-                    val newValue = animatedValue as Float
-                    sectionsList.apply {
-                        val height = ((parent as View).height * newValue).toInt()
-                        val visible = height > 0
-                        if (isVisible != visible) isVisible = visible
-                        if (layoutParams.height != height) {
-                            layoutParams.height = height
-                            requestLayout()
-                        }
-                    }
-                    if (target <= 0f && newValue <= 0f) {
-                        sectionsAnimator = null
-                    }
-                }
-                start()
-            }
-        }
+        _tabsBinding?.filterHead?.searchField?.setCounts(foundCounts[source], total)
     }
 
     fun activateSearch(query: String?) {
         if (query.isNullOrBlank()) return
 
         if (isResumed) {
-            layout?.searchField?.query = query
+            _tabsBinding?.filterHead?.searchField?.query = query
         } else {
             pendingSearchQuery = query
         }
@@ -610,7 +541,7 @@ class TabsFragment : ScreenFragment() {
     private fun setSearchQuery(query: String?) {
         val newSearchQuery = query.orEmpty()
         searchQuery = newSearchQuery
-        viewModel.hasSearchText.value = newSearchQuery.isNotEmpty()
+        viewModel.searchQuery.value = newSearchQuery
         productFragments.forEach { it.setSearchQuery(newSearchQuery) }
     }
 
@@ -618,20 +549,11 @@ class TabsFragment : ScreenFragment() {
         override fun onPageSelected(position: Int) {
             val source = AppListFragment.Source.entries[position]
             updateUpdateNotificationBlocker(source)
-            sortOrderMenu!!.first.apply {
-                setShowAsActionFlags(
-                    if (resources.configuration.screenWidthDp >= 300) {
-                        MenuItem.SHOW_AS_ACTION_ALWAYS
-                    } else {
-                        0
-                    },
-                )
-            }
             syncRepositoriesMenuItem!!.setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
-            if (showSections && !source.sections) {
-                showSections = false
-            }
-            updateFilterRow()
+            viewModel.source.value = source
+            _tabsBinding?.tabs?.selected = position
+            _tabsBinding?.filterHead?.foldUnder?.comeBack()
+            updateHead()
             updateCounts()
         }
 
@@ -643,116 +565,47 @@ class TabsFragment : ScreenFragment() {
             }
         }
     }
-
-    private class SectionsAdapter(
-        private val onClick: (ProductItem.Section) -> Unit,
-    ) : StableRecyclerAdapter<SectionsAdapter.ViewType, RecyclerView.ViewHolder>() {
-        enum class ViewType { SECTION }
-
-        private class SectionViewHolder(context: Context) :
-            RecyclerView.ViewHolder(FrameLayout(context)) {
-            val title: TextView = TextView(context)
-
-            init {
-                with(title) {
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(16.dp, 0, 16.dp, 0)
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                    )
-                }
-                with(itemView as FrameLayout) {
-                    layoutParams = RecyclerView.LayoutParams(
-                        RecyclerView.LayoutParams.MATCH_PARENT,
-                        48.dp,
-                    )
-                    background = context.selectableBackground
-                    addView(title)
-                }
-            }
-        }
-
-        var sections: List<ProductItem.Section> = emptyList()
-            set(value) {
-                field = value
-                notifyDataSetChanged()
-            }
-
-        fun configureDivider(
-            context: Context,
-            position: Int,
-            configuration: DividerConfiguration,
-        ) {
-            val currentSection = sections[position]
-            val nextSection = sections.getOrNull(position + 1)
-            when {
-                nextSection != null && currentSection.javaClass != nextSection.javaClass -> {
-                    val padding = context.resources.sizeScaled(16)
-                    configuration.set(
-                        needDivider = true,
-                        toTop = false,
-                        paddingStart = padding,
-                        paddingEnd = padding,
-                    )
-                }
-
-                else -> {
-                    configuration.set(
-                        needDivider = false,
-                        toTop = false,
-                        paddingStart = 0,
-                        paddingEnd = 0,
-                    )
-                }
-            }
-        }
-
-        override val viewTypeClass: Class<ViewType>
-            get() = ViewType::class.java
-
-        override fun getItemCount(): Int = sections.size
-        override fun getItemDescriptor(position: Int): String = sections[position].toString()
-        override fun getItemEnumViewType(position: Int): ViewType = ViewType.SECTION
-
-        override fun onCreateViewHolder(
-            parent: ViewGroup,
-            viewType: ViewType,
-        ): RecyclerView.ViewHolder {
-            return SectionViewHolder(parent.context).apply {
-                itemView.setOnClickListener { onClick(sections[absoluteAdapterPosition]) }
-            }
-        }
-
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            holder as SectionViewHolder
-            val section = sections[position]
-            val previousSection = sections.getOrNull(position - 1)
-            val nextSection = sections.getOrNull(position + 1)
-            val margin = holder.itemView.resources.sizeScaled(8)
-            val layoutParams = holder.itemView.layoutParams as RecyclerView.LayoutParams
-            layoutParams.topMargin = if (previousSection == null ||
-                section.javaClass != previousSection.javaClass
-            ) {
-                margin
-            } else {
-                0
-            }
-            layoutParams.bottomMargin = if (nextSection == null ||
-                section.javaClass != nextSection.javaClass
-            ) {
-                margin
-            } else {
-                0
-            }
-            holder.title.text = when (section) {
-                is ProductItem.Section.All -> holder.itemView.resources.getString(
-                    stringRes.all_applications,
-                )
-
-                is ProductItem.Section.Category -> section.name
-                is ProductItem.Section.Repository -> section.name
-            }
-        }
-    }
 }
+
+// shiroikuma fork: how the tabs and the states look. The ids are stored with the pins and the order
+// of the chips: never rename one.
+
+private const val GROUP_CATEGORY = "category"
+private const val GROUP_REPOSITORY = "repository"
+
+private val AppListFragment.Source.tabIcon: Int
+    get() = when (this) {
+        AppListFragment.Source.AVAILABLE -> R.drawable.ic_fl_explore
+        AppListFragment.Source.INSTALLED -> R.drawable.ic_fl_check_circle
+        AppListFragment.Source.UPDATES -> R.drawable.ic_fl_system_update_alt
+    }
+
+private val AppListFragment.Source.tabColor: ColorRole
+    get() = when (this) {
+        AppListFragment.Source.AVAILABLE -> ColorRole.TAB_EXPLORE
+        AppListFragment.Source.INSTALLED -> ColorRole.TAB_INSTALLED
+        AppListFragment.Source.UPDATES -> ColorRole.TAB_UPDATES
+    }
+
+private val ProductState.chipId: String get() = name.lowercase()
+
+private val ProductState.label: Int
+    get() = when (this) {
+        ProductState.NOT_INSTALLED -> stringRes.fl_state_not_installed
+        ProductState.UP_TO_DATE -> stringRes.fl_state_up_to_date
+        ProductState.UPDATABLE -> stringRes.fl_state_updatable
+    }
+
+private val ProductState.icon: Int
+    get() = when (this) {
+        ProductState.NOT_INSTALLED -> R.drawable.ic_fl_radio_button_unchecked
+        ProductState.UP_TO_DATE -> R.drawable.ic_fl_check_circle
+        ProductState.UPDATABLE -> R.drawable.ic_fl_system_update_alt
+    }
+
+private val ProductState.color: ColorRole
+    get() = when (this) {
+        ProductState.NOT_INSTALLED -> ColorRole.NOT_INSTALLED
+        ProductState.UP_TO_DATE -> ColorRole.UP_TO_DATE
+        ProductState.UPDATABLE -> ColorRole.UPDATABLE
+    }

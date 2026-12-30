@@ -14,6 +14,8 @@ import com.looker.droidify.database.table.DatabaseHelper
 import com.looker.droidify.database.table.Table
 import com.looker.droidify.datastore.model.SortOrder
 import com.looker.droidify.jinsoningen.JinsoningenSisterApps
+import com.looker.droidify.jinsoningen.ProductFilter
+import com.looker.droidify.jinsoningen.ProductState
 import com.looker.droidify.model.InstalledItem
 import com.looker.droidify.model.Product
 import com.looker.droidify.model.ProductItem
@@ -491,7 +493,6 @@ object Database {
                     updates = true,
                     searchQuery = "",
                     skipSignatureCheck = skipSignatureCheck,
-                    section = ProductItem.Section.All,
                     order = SortOrder.NAME,
                     signal = null,
                 ).use {
@@ -603,12 +604,90 @@ object Database {
             updates: Boolean,
             skipSignatureCheck: Boolean = false,
             searchQuery: String,
-            section: ProductItem.Section,
             order: SortOrder,
             signal: CancellationSignal?,
+            filter: ProductFilter = ProductFilter(),
             sisterPackages: Set<String>? = null,
         ): Cursor {
             val builder = QueryBuilder()
+            builder.addProducts(
+                installed, updates, skipSignatureCheck, searchQuery, filter, sisterPackages,
+            )
+            builder += "ORDER BY"
+
+            if (searchQuery.isNotEmpty()) {
+                builder += """${Schema.Synthetic.ROW_MATCH_RANK} DESC,"""
+            }
+
+            when (order) {
+                SortOrder.UPDATED -> builder += "product.${Schema.Product.ROW_UPDATED} DESC,"
+                SortOrder.ADDED -> builder += "product.${Schema.Product.ROW_ADDED} DESC,"
+                else -> Unit
+            }::class
+            builder += "product.${Schema.Product.ROW_NAME} COLLATE LOCALIZED ASC"
+
+            return builder.query(db, signal).observable(Subject.Products)
+        }
+
+        /** shiroikuma fork: [getStateCounts], again after every change to the products. */
+        fun getStateCountsStream(
+            installed: Boolean,
+            skipSignatureCheck: Boolean,
+            searchQuery: String,
+            filter: ProductFilter,
+            sisterPackages: () -> Set<String>?,
+        ): Flow<Map<ProductState, Int>> = flowOf(Unit)
+            .onCompletion { if (it == null) emitAll(flowCollection(Subject.Products)) }
+            .conflate()
+            .map {
+                getStateCounts(
+                    installed, skipSignatureCheck, searchQuery, filter, sisterPackages(),
+                )
+            }
+            .flowOn(Dispatchers.IO)
+
+        /**
+         * shiroikuma fork: how many apps of a list are in each state, with every filter but the
+         * state itself applied — the segments of the share bar. Not for the UI thread.
+         */
+        fun getStateCounts(
+            installed: Boolean,
+            skipSignatureCheck: Boolean,
+            searchQuery: String,
+            filter: ProductFilter,
+            sisterPackages: Set<String>?,
+        ): Map<ProductState, Int> {
+            val canUpdate = Schema.Synthetic.ROW_CAN_UPDATE
+            val version = Schema.Installed.ROW_VERSION
+            val builder = QueryBuilder()
+            builder += """SELECT COALESCE(SUM($version IS NULL), 0),
+        COALESCE(SUM($version IS NOT NULL AND NOT $canUpdate), 0),
+        COALESCE(SUM($version IS NOT NULL AND $canUpdate), 0) FROM ("""
+            builder.addProducts(
+                installed = installed,
+                updates = false,
+                skipSignatureCheck = skipSignatureCheck,
+                searchQuery = searchQuery,
+                filter = filter.copy(state = null),
+                sisterPackages = sisterPackages,
+            )
+            builder += ")"
+            return builder.query(db, null).use { cursor ->
+                cursor.moveToFirst()
+                ProductState.entries.associateWith { cursor.getInt(it.ordinal) }
+            }
+        }
+
+        /** The product query up to its order: one row per app, as the filters leave them. */
+        private fun QueryBuilder.addProducts(
+            installed: Boolean,
+            updates: Boolean,
+            skipSignatureCheck: Boolean,
+            searchQuery: String,
+            filter: ProductFilter,
+            sisterPackages: Set<String>?,
+        ) {
+            val builder = this
 
             val signatureMatches = if (skipSignatureCheck) {
                 "1"
@@ -651,7 +730,7 @@ object Database {
             builder += """JOIN ${Schema.Installed.name} AS installed
         ON product.${Schema.Product.ROW_PACKAGE_NAME} = installed.${Schema.Installed.ROW_PACKAGE_NAME}"""
 
-            if (section is ProductItem.Section.Category) {
+            if (filter.category != null) {
                 builder += """JOIN ${Schema.Category.name} AS category
           ON product.${Schema.Product.ROW_PACKAGE_NAME} = category.${Schema.Product.ROW_PACKAGE_NAME}"""
             }
@@ -659,12 +738,13 @@ object Database {
             builder += """WHERE repository.${Schema.Repository.ROW_ENABLED} != 0 AND
         repository.${Schema.Repository.ROW_DELETED} == 0"""
 
-            if (section is ProductItem.Section.Category) {
+            if (filter.category != null) {
                 builder += "AND category.${Schema.Category.ROW_NAME} = ?"
-                builder %= section.name
-            } else if (section is ProductItem.Section.Repository) {
+                builder %= filter.category
+            }
+            if (filter.repositoryId != null) {
                 builder += "AND product.${Schema.Product.ROW_REPOSITORY_ID} = ?"
-                builder %= section.id.toString()
+                builder %= filter.repositoryId.toString()
             }
 
             // shiroikuma fork: the 族 filter — the family's package prefix, or an installed app
@@ -686,20 +766,17 @@ object Database {
             if (updates) {
                 builder += "AND ${Schema.Synthetic.ROW_CAN_UPDATE}"
             }
-            builder += "ORDER BY"
+            when (filter.state) {
+                ProductState.NOT_INSTALLED ->
+                    builder += "AND installed.${Schema.Installed.ROW_VERSION} IS NULL"
 
-            if (searchQuery.isNotEmpty()) {
-                builder += """${Schema.Synthetic.ROW_MATCH_RANK} DESC,"""
+                ProductState.UP_TO_DATE ->
+                    builder += """AND installed.${Schema.Installed.ROW_VERSION} IS NOT NULL
+          AND NOT ${Schema.Synthetic.ROW_CAN_UPDATE}"""
+
+                ProductState.UPDATABLE -> builder += "AND ${Schema.Synthetic.ROW_CAN_UPDATE}"
+                null -> Unit
             }
-
-            when (order) {
-                SortOrder.UPDATED -> builder += "product.${Schema.Product.ROW_UPDATED} DESC,"
-                SortOrder.ADDED -> builder += "product.${Schema.Product.ROW_ADDED} DESC,"
-                else -> Unit
-            }::class
-            builder += "product.${Schema.Product.ROW_NAME} COLLATE LOCALIZED ASC"
-
-            return builder.query(db, signal).observable(Subject.Products)
         }
 
         private fun transform(cursor: Cursor): Product {

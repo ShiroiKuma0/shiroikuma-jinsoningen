@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6 6H12.98V8.02H6V6ZM6 12H9.98V14.02H6V12ZM15 11.95V15.98H6L3.98 18V3.98H15V6.05C15.52 5.34 16.22 4.78 17.02 4.45V3.98C17.02 2.91 16.08 2.02 15 2.02H3.98C2.91 2.02 2.02 2.91 2.02 3.98V21.98L6 18H15C16.08 18 17.02 17.11 17.02 15.98V13.59C16.22 13.22 15.52 12.66 15 11.95ZM6 9H12.98V11.02H6V9ZM20.02 6.19C19.69 6.05 19.36 6 18.98 6C17.34 6 15.98 7.36 15.98 9C15.98 10.64 17.34 12 18.98 12C20.67 12 21.98 10.64 21.98 9V3H24V0.98H20.02V6.19Z" />
+</vector>
