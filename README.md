@@ -8,13 +8,13 @@
 
 A fork of [Droid-ify](https://github.com/Droid-ify/client) with **major additions**: a full
 black-yellow theming page with live previews, imported fonts, a category backup with an automation
-contract that can restore the app's data onto a wiped phone, a search field and filter row that say
-what they show, updates you can watch happen, and a
-Shizuku installer that prefers our own Shizuku.
+contract that can restore the app's data onto a wiped phone, colour-coded filters you can combine,
+rearrange and pin, updates you can watch happen, and a Shizuku installer that prefers our own
+Shizuku.
 
 Installs **side-by-side** with Droid-ify (app id `shiroikuma.jinsoningen`).
 
-**📥 Latest release: [`0.7.8+004`](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases)
+**📥 Latest release: [`0.7.9+002`](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases)
 
 </div>
 
@@ -23,7 +23,8 @@ Installs **side-by-side** with Droid-ify (app id `shiroikuma.jinsoningen`).
 ## 🎨 The 白い熊 人造人間 UI page
 
 Every knob that shapes the app's look, on one page — colours, fonts, weights, sizes, roundness,
-border and divider widths, icon size, indent step, row padding, group spacing. It is not a settings
+border and divider widths, icon size, indent step, row padding, group spacing, and every colour and
+size of the filters, tabs and menus. It is not a settings
 screen that takes effect on restart: each write lands in preferences *and* in Compose state, so
 dragging a slider repaints the app underneath you. The page is themed by the very values it edits,
 which makes the app its own preview.
@@ -100,13 +101,19 @@ same app.
 
 ## 🔎 Search and filters in plain sight
 
-The search field is always there, above the tabs, with the count inside it — **found / total** — so
-a list never leaves you guessing how much of it you are seeing.
+The search field is always there, right under the tabs, with the count inside it — **found /
+total** — so a list never leaves you guessing how much of it you are seeing. Below it a **share
+bar** shows at a glance how many apps are not installed, up to date or waiting for an update; tap a
+colour to see only those.
 
-Under the tabs, one row shows what narrows the list. **族** leaves only the sister apps, on Explore,
-Installed and Updates alike. Every filter that is on is a glowing token with its own ✕; with two or
-more, “✕ All” clears them together and leaves your search text alone. The button at the right opens
-the categories and counts the filters that are on.
+One row shows what narrows the list. **族** leaves only the sister apps. Every filter that is on is
+a glowing token with its own ✕; with two or more, “✕ All” clears them together and leaves your
+search text alone. With nothing on, the row holds the filters you pinned.
+
+The button at the right unfolds **all filters in place** — state, category, repository and order,
+each category with its own icon and a colour by kind. They combine freely, and they hold on
+Explore, Installed and Updates alike. Hold a chip and drag it to rearrange it, or carry it up into
+the row to pin it. The panel stays open until you fold it, and slips away while you scroll down.
 
 ---
 
@@ -152,12 +159,12 @@ differs. Renaming it would turn every upstream rebase into a mass conflict for n
 
 ## Versioning and branches
 
-`versionName` is upstream's version plus our build counter — `0.7.8+004`. The counter bumps on every
+`versionName` is upstream's version plus our build counter — `0.7.9+002`. The counter bumps on every
 build and restarts at `+000` on every new upstream base. `versionCode` is a plain number, one higher
-with every build and never reset (`7800004`).
+with every build and never reset (`7800006`).
 
 - **`custom`** — all our work; the default branch.
-- **`main`** — mirrors the upstream **release tag** we are based on (currently `v0.7.8`).
+- **`main`** — mirrors the upstream **release tag** we are based on (currently `v0.7.9`).
 
 Upstream is tracked by release tag rather than by branch tip, so every base is a state upstream
 itself called finished.

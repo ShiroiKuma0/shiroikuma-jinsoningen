@@ -3,7 +3,23 @@
 Everything this fork adds on top of stock [Droid-ify](https://github.com/Droid-ify/client).
 Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 
-## Unreleased
+## 0.7.9+002 — 2026-12-30
+
+### 白い熊 人造人間
+
+- The app list has the full house filter look. Under the search field a share bar shows how many apps are not installed, up to date or have an update; a tap chooses that state, a second tap shows all again.
+- The fold button opens all filters in place: State with counts, Category, Repository and Sort by. In the small size each group is one line that scrolls; “All” wraps every chip into view. The panel stays open until it is folded, also after a restart, scrolls away with the list and comes back when the list is scrolled up.
+- State, category and repository can be combined, and they apply to all three tabs; before, a category applied to Explore only and excluded a repository. Installed offers two states, Updates none.
+- Every category has its icon and a colour by kind: light blue for words and talk, green for system and control, heavy blue for the net, orange for play and media, yellow for everyday tools.
+- The row shows what is on as tokens, or, with nothing on, the pinned filters: Update available, Up to date and Automation to begin with. Holding a chip and dragging it rearranges it within its group, carries it up into the row to pin it, or back down to take it out; a group’s name drags its whole line. Held and let go, a chip explains itself.
+- The tabs are the house tab bar with icons and stand above the search field, so that the share bar is directly under it.
+- The sort icon left the title bar, since the order is among the filters. Favourites and Repositories moved into the ⋮ of the search field. Synchronise is green, the Settings cog yellow; their long-presses are unchanged.
+- Back takes the filters off first, then empties the search, and leaves 族 and the open panel alone.
+- The menus are in the house look: the ⋮ of the search field and the custom buttons’ menu have outlined rows with coloured icons.
+- The UI page has a new section “Filters” with every colour and size of the search field, bar, chips, panel, tabs and menus, and a “Reset filter order” row. All of it, the order and the pins included, travels in the export; restoring the defaults keeps the order and the pins.
+- The whole UI page, its pickers and the Export / Import panel are translated into Japanese; they were English only. They say “directory” throughout.
+- The fast scroller counts the room the open panel takes, and takes the panel along when it jumps.
+- Tests cover the state, category and repository query with its counts, the bar, the panel in both sizes, dragging and pinning, the export of the new settings, and the main screen with filters on every tab.
 
 ### Upstream Droid-ify v0.7.9
 
@@ -41,22 +57,6 @@ Upstream’s own notes for this release, verbatim:
 - App detail title hidden when at top.
 - Delete APK on install is now enabled by default, unless you modified it previously
 - Improved performance across the app
-
-### 白い熊 人造人間
-
-- The app list has the full house filter look. Under the search field a share bar shows how many apps are not installed, up to date or have an update; a tap chooses that state, a second tap shows all again.
-- The fold button opens all filters in place: State with counts, Category, Repository and Sort by. In the small size each group is one line that scrolls; “All” wraps every chip into view. The panel stays open until it is folded, also after a restart, scrolls away with the list and comes back when the list is scrolled up.
-- State, category and repository can be combined, and they apply to all three tabs; before, a category applied to Explore only and excluded a repository. Installed offers two states, Updates none.
-- Every category has its icon and a colour by kind: light blue for words and talk, green for system and control, heavy blue for the net, orange for play and media, yellow for everyday tools.
-- The row shows what is on as tokens, or, with nothing on, the pinned filters: Update available, Up to date and Automation to begin with. Holding a chip and dragging it rearranges it within its group, carries it up into the row to pin it, or back down to take it out; a group’s name drags its whole line. Held and let go, a chip explains itself.
-- The tabs are the house tab bar with icons and stand above the search field, so that the share bar is directly under it.
-- The sort icon left the title bar, since the order is among the filters. Favourites and Repositories moved into the ⋮ of the search field. Synchronise is green, the Settings cog yellow; their long-presses are unchanged.
-- Back takes the filters off first, then empties the search, and leaves 族 and the open panel alone.
-- The menus are in the house look: the ⋮ of the search field and the custom buttons’ menu have outlined rows with coloured icons.
-- The UI page has a new section “Filters” with every colour and size of the search field, bar, chips, panel, tabs and menus, and a “Reset filter order” row. All of it, the order and the pins included, travels in the export; restoring the defaults keeps the order and the pins.
-- The whole UI page, its pickers and the Export / Import panel are translated into Japanese; they were English only. They say “directory” throughout.
-- The fast scroller counts the room the open panel takes, and takes the panel along when it jumps.
-- Tests cover the state, category and repository query with its counts, the bar, the panel in both sizes, dragging and pinning, the export of the new settings, and the main screen with filters on every tab.
 
 ## 0.7.8+004 — 2026-12-30
 
