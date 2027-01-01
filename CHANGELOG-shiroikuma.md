@@ -3,6 +3,29 @@
 Everything this fork adds on top of stock [Droid-ify](https://github.com/Droid-ify/client).
 Upstream's own changelog lives in `metadata/en-US/changelogs/`.
 
+## 0.7.9+005 — 2027-01-01
+
+### 白い熊 人造人間
+
+- A list pulled down at its top synchronises the repositories, on all three tabs and also where the list is empty. It does the same as a tap on the sync button. The circle comes out under the open filters and goes when the bar under the search field takes over.
+- A pull that drifts to the side no longer changes the tab. The tab changes only when the finger goes at least twice as far sideways as up or down.
+- The app has the one file dialog of the house built in. It replaces Android’s picker in all nine places: import and export of the settings, the repositories and the custom buttons, the import of a font, the backup directory and the import of a backup.
+- It has three forms (save, open, choose a directory), five looks of the list, four orders, hidden files on request, and the places menu with the storages, the directories used last and a path to type.
+- Its search covers the open directory and everything below it, by name, by tags or by regular expression, with help, tag suggestions and the house filters above the results.
+- A file that is there is replaced only after a second question, and a place that cannot be written to is reported.
+- The backup directory may now be a real path. One chosen earlier with Android’s picker goes on working, also for the automation export.
+- The UI page has a new section “File dialog” with the access and the tag list, and its colours are a group of their own under “Filters”. All texts are in Japanese too.
+- Tests draw the dialog and cover its forms, the search, and a backup written to a real path.
+- The app has its own share dialog in place of Android’s sheet, where the link of an app is shared. Every app that takes the link is a pill with its icon, in two columns on the unfolded screen. Held and moved, a pill finds its place, which is kept; held and let go, it shows its menu.
+- “Add…”, always the last pill, adds a place inside another app, such as a chat, as a pill of its own, and brings hidden apps back. Such a place gets the link as it is where its app takes that, otherwise as a small page.
+- Every pill can be edited: its name, its icon (one of 25, the icon of any app or any picture), its colour, and with two switches the frame and the text in that colour.
+- The order, the hidden apps, the added places and the edits travel in the export. The UI page has a new section “Share dialog” with the reset of the arrangement; its colours are a group under “Filters”. Restoring the defaults keeps the arrangement.
+- The UI page and the share dialog have one colour picker: a preview that stays in sight, the colours chosen before, sliders, and the number of the colour to read or to write.
+- The file dialog needs the access to all files, which is asked for when the app is started by hand and does not have it. “Not now” goes on with Android’s picker, and the next start asks again. There is no second question before a file is chosen.
+- Folding, unfolding or turning the phone closes no dialog any more; what was entered stays.
+- In the file dialog, opened filters take the room of its head instead of the list’s; a filter held with a still finger explains itself and is not switched; “Name” sets the tags of a search aside and “Tags” brings them back.
+- Tests draw the share dialog and cover sending, holding, moving, hiding, editing, the export and the direct targets.
+
 ## 0.7.9+002 — 2026-12-30
 
 ### 白い熊 人造人間

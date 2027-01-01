@@ -9,12 +9,12 @@
 A fork of [Droid-ify](https://github.com/Droid-ify/client) with **major additions**: a full
 black-yellow theming page with live previews, imported fonts, a category backup with an automation
 contract that can restore the app's data onto a wiped phone, colour-coded filters you can combine,
-rearrange and pin, updates you can watch happen, and a Shizuku installer that prefers our own
+rearrange and pin, a file dialog and a share dialog of its own, updates you can watch happen, and a Shizuku installer that prefers our own
 Shizuku.
 
 Installs **side-by-side** with Droid-ify (app id `shiroikuma.jinsoningen`).
 
-**📥 Latest release: [`0.7.9+002`](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases)
+**📥 Latest release: [`0.7.9+005`](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-jinsoningen/releases)
 
 </div>
 
@@ -32,8 +32,8 @@ which makes the app its own preview.
 Reachable from Settings, or by **long-pressing the toolbar cog** on the main screen — which skips
 Settings entirely and opens it directly.
 
-Colours come from an RGBA picker with a one-click row of colours you have used before, over a live
-preview of the mix on the real background so alpha reads honestly. The border, divider, corner and
+Colours come from one picker with sliders, a field for the colour’s number and a one-click row of
+colours you have used before, over a live preview of the mix on the real background so alpha reads honestly. The border, divider, corner and
 letter-spacing sliders all reach **0 meaning "draw nothing"** — not "draw the Material default".
 
 Sections are laid out in the kxkb grammar: a full-width hairline, then a big bold heading carrying a
@@ -117,6 +117,29 @@ the row to pin it. The panel stays open until you fold it, and slips away while 
 
 ---
 
+Pull a list down to synchronise. A pull that drifts to the side stays a pull: the tab changes only
+when the finger clearly goes sideways.
+
+---
+
+## 📂 A file dialog that finds things
+
+Every file the app saves or opens, and every directory it asks for, goes through its own dialog in
+place of Android's picker. It shows the directory in the look you like, remembers the places you
+used, and takes a typed path. Its **search reaches everything below the open directory**, by name,
+by tags or by regular expression, with filters on top. Without the access to all files, Android's
+picker steps in.
+
+---
+
+## 📤 Share, arranged your way
+
+Sharing an app's link opens a dialog where **every app is a pill**. Drag a pill to its place, hide
+what you never use, and give any of them a name, an icon and a colour of your own. A chat inside an
+app that supports it can be a pill too. The arrangement travels in the backup.
+
+---
+
 ## ⬇️ Updates you can watch
 
 **Update all** used to be a button you pressed into silence: the work started, but nothing on screen
@@ -159,9 +182,9 @@ differs. Renaming it would turn every upstream rebase into a mass conflict for n
 
 ## Versioning and branches
 
-`versionName` is upstream's version plus our build counter — `0.7.9+002`. The counter bumps on every
+`versionName` is upstream's version plus our build counter — `0.7.9+005`. The counter bumps on every
 build and restarts at `+000` on every new upstream base. `versionCode` is a plain number, one higher
-with every build and never reset (`7800006`).
+with every build and never reset (`7800009`).
 
 - **`custom`** — all our work; the default branch.
 - **`main`** — mirrors the upstream **release tag** we are based on (currently `v0.7.9`).

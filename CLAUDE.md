@@ -107,11 +107,15 @@ only. Upstream's third type, `alpha`, was removed in `v0.7.5`; don't be surprise
 | `jinsoningen/JinsoningenFilterModel.kt`, `JinsoningenProductFilter.kt` | what the head shows (groups, chips, pins, stored orders) and what the query narrows by; `TabsFragment` builds the one from the other |
 | `jinsoningen/JinsoningenCategories.kt` | icon and kind (colour) of every category; a new upstream category falls back to the plain icon until it is added here |
 | `jinsoningen/JinsoningenShareBar.kt`, `JinsoningenTabBar.kt` | the share bar under the search field, and the house tab bar |
+| `jinsoningen/JinsoningenListFrame.kt` | the frame around the list of each tab: pull to refresh, and the one place that settles whether a touch belongs to the list or to the pager |
 | `jinsoningen/JinsoningenMenu.kt`, `compose/jinsoningen/JinsoningenDropdownMenu.kt` | the pill menu for the Views and for Compose. A new menu uses one of them |
 | `jinsoningen/JinsoningenSisterApps.kt` | which installed apps 族 lets through (the contract meta-data); the product query adds the `shiroikuma.` prefix for apps that are not installed |
 | `jinsoningen/automation/` | the 保存復元 contract **v2** — `AutomationAuth` (switch default ON, token opt-in, both checks in `refuse()`), `StateExportReceiver` (exported, 3 actions) + `StateExportService` (foreground `dataSync`), and the data door: `AutomationProvider` (exported, `describe`/`export`/`import`/`cancel`) + `AutomationCallers` (exact name, uid, pinned cert) + `AutomationJobs` + `AutomationDataService` (foreground `specialUse`) |
 | `compose/jinsoningen/JinsoningenUiScreen.kt` | the 白い熊 人造人間 UI page, in kxkb's grammar |
 | `compose/jinsoningen/JinsoningenDialogs.kt` | RGBA colour picker with recent swatches, font picker (each font in its own glyphs), the Export/Import panel, the result dialog |
+| `compose/jinsoningen/files/` | the one file dialog of the house (theme skill, “File dialog”), ported from 白い熊 走査 with its `Sk…` names kept, so that a later change there can be compared. `SkFileChoice.kt` is the only way in: `rememberDirectoryChoice`, `rememberJsonSaveChoice`, `rememberFileChoice`; nothing else may open a picker. `SkUi.kt` maps its roles to our knobs and to the Light theme. `SkTagNames.kt` is 書類管理's and is changed there first |
+| `compose/jinsoningen/share/` | the one share dialog of the house (theme skill, “Share dialog”), ported like `files/`: `SkShare.kt` from 白い熊 空中線 (links and text), the rest from 白い熊 走査. `SkShare.open(context, intent)` is the only way to share; `SkShareHost` in `MainActivity` draws it. Its arrangement lies with the UI knobs (`share_*`), so it is exported |
+| `compose/jinsoningen/SkColorPicker.kt` | the one colour picker, of the UI page and of a share pill |
 | `compose/jinsoningen/JinsoningenAlertDialog.kt` | drop-in `AlertDialog` with the house yellow border |
 | `ui/jinsoningen/JinsoningenUiFragment.kt` | the `ComposeView` host, mirroring upstream's own `SettingsFragment` |
 | `design/` | the icon's source SVG — every raster is generated from it |
@@ -200,6 +204,14 @@ On a knob change the UI state fires its listener, and `MainActivity` calls
   the legacy `MaterialAlertDialog`s.
 - **A jump of the fast scroller reports `dy = 0` to scroll listeners.** `RecyclerFastScroller.onJump`
   tells the fold-under how far the list went; without it the panel would stay over the rows.
+- **`MainActivity` handles folding and turning itself** (`configChanges` in the manifest), so that an
+  open dialog stays. A screen that measures by the width must follow `onConfigurationChanged`.
+- **The access to all files is asked for in one place**, `SkAccessAtStart` in `MainActivity`, after
+  the notification request. A file action never asks: without the access it uses Android's picker.
+- **The backup directory has two forms**: `file://` from our own dialog, `content://…/tree/…` from
+  Android's picker. Use `JinsoningenBackup.writeToDirectory`, never `writeToTree` directly.
+- **A Compose test must empty its content and idle the looper before it ends** (`FileDialogTest`):
+  otherwise Compose's main dispatcher stays stuck and the next test of the class never updates.
 - **A test that opens `MainActivity` must destroy it.** One left open is laid out again during the
   next test and fails there with “The component was not created”.
 - **Each test class runs in its own process** (`forkEvery = 1`). Upstream's `RepositoryUpdater`,
@@ -308,6 +320,7 @@ every new upstream base, so the base changes down this table.
 | `0.7.8+001` | `v0.7.8` | sync release, no fork feature change — upstream's Material You rewrite (a runtime overlay the house theme now skips), repository import that restores enabled/auth state, the QR-scan fix landing upstream's way, the root installer keeping its APK, numbered plurals, compileSdk 37.1 / Kotlin 2.4.20; our `VERSION_NAME` block retired in favour of AGP's generated constant |
 | `0.7.8+004` | `v0.7.8` | the search field always visible with found / total, 族 (sister apps only) on all three tabs, the house filter row with tokens, “✕ All” and the fold button; the plain `FORK_VERSION_CODE`; the fork's first unit tests |
 | `0.7.9+002` | `v0.7.9` | upstream’s installer rework and fixes; the full filter look (share bar, tokens and pins, the fold-under in two sizes, dragging), the house tab bar above the search field, the pill menus, the “Filters” section on the UI page, and that page in Japanese |
+| `0.7.9+005` | `v0.7.9` | the house file dialog and share dialog (with the editor of its pills), the access to all files asked for at the start, dialogs that stay open while folding, pull to refresh, and tabs that change only for a clearly sideways finger |
 
 ## Commit convention — no Claude attribution
 
