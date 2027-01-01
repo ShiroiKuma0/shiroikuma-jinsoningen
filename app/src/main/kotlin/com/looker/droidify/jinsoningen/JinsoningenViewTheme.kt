@@ -266,6 +266,8 @@ object JinsoningenViewTheme {
                 view.navigationIcon?.tintWith(ui.iconColor)
             }
 
+            is JinsoningenListFrame -> view.applyLook()
+
             is AppBarLayout -> view.setBackgroundColor(ui.background)
 
             is TabLayout -> {

@@ -21,6 +21,7 @@ import com.looker.droidify.databinding.RecyclerViewWithFabBinding
 import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.jinsoningen.ProductFilter
 import com.looker.droidify.service.DownloadService
+import com.looker.droidify.service.SyncService
 import com.looker.droidify.ui.tabsFragment.TabsFragment
 import com.looker.droidify.utility.common.Scroller
 import com.looker.droidify.utility.common.extension.dp
@@ -115,6 +116,7 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
                 (parentFragment as? TabsFragment)?.onListScrolled(source, dy, atTop = false)
             }
         }
+        binding.listFrame.onPull { (parentFragment as? TabsFragment)?.syncRepositories() }
         with(binding.updateAll) {
             if (source.updateAll) {
                 setOnClickListener { startUpdateAll() }
@@ -165,6 +167,9 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
                             request = it.toRequest(source, searchQuery, filter),
                         )
                     }
+                }
+                launch {
+                    SyncService.syncState.collect { _binding?.listFrame?.reported() }
                 }
                 launch {
                     viewModel.downloadState.collect(::onDownloadState)
@@ -289,6 +294,7 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
      * up, so that what was in view stays in view; a list at its top stays at its top.
      */
     fun setTopInset(inset: Int) {
+        _binding?.listFrame?.setTopInset(inset)
         if (view == null || recyclerView.paddingTop == inset) return
         val atTop = !recyclerView.canScrollVertically(-1)
         val change = inset - recyclerView.paddingTop

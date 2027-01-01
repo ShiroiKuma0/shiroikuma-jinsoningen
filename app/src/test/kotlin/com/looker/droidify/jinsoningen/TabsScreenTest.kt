@@ -7,10 +7,12 @@ import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +28,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import java.io.File
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -237,6 +240,69 @@ class TabsScreenTest {
         assertTrue(under.isOpen)
         head.foldUnder.isOpen = false
         until("0") { list().paddingTop.toString() }
+        close(controller)
+    }
+
+    @Test
+    fun `a pull refreshes, and only a sideways finger changes the tab`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val root = controller.get().window.decorView
+        val pager = all(root).filterIsInstance<ViewPager2>().first()
+        val search = all(root).filterIsInstance<JinsoningenSearchField>().first()
+        fun count() = all(search).filterIsInstance<TextView>().last().text.toString()
+        until("3 / 3") { count() }
+        val place = IntArray(2)
+        fun frame() = all(pager).filterIsInstance<JinsoningenListFrame>().first {
+            it.getLocationInWindow(place)
+            place[0] == 0
+        }
+
+        /** A finger from the middle of the window, in a few large steps, as a fast one comes. */
+        fun swipe(x: Float, y: Float, steps: Int = 6) {
+            val start = SystemClock.uptimeMillis()
+            val fromX = root.width / 2f
+            val fromY = root.height / 2f
+            fun touch(action: Int, part: Float, at: Long) = MotionEvent
+                .obtain(start, start + at, action, fromX + x * part, fromY + y * part, 0)
+                .let { root.dispatchTouchEvent(it); it.recycle() }
+            touch(MotionEvent.ACTION_DOWN, 0f, 0)
+            (1..steps).forEach { touch(MotionEvent.ACTION_MOVE, it / steps.toFloat(), it * 16L) }
+            if (y > 0) draw(root, "9-pull-${pager.currentItem}")
+            touch(MotionEvent.ACTION_UP, 1f, steps * 16L + 16)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        // The list with apps, and the empty one of the updates.
+        listOf(0, 2).forEach { tab ->
+            pager.setCurrentItem(tab, false)
+            until("true") { (frame().width > 0 && pager.scrollState == ViewPager2.SCROLL_STATE_IDLE).toString() }
+            listOf(0f, 300f, -300f, 450f, -450f).forEach { aside ->
+                swipe(aside, 600f)
+                assertTrue("tab $tab, $aside aside: refreshes", frame().isRefreshing)
+                assertEquals("tab $tab, $aside aside: stays", tab, pager.currentItem)
+                frame().reported()
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+                assertFalse(frame().isRefreshing)
+            }
+            swipe(0f, -400f)
+            assertFalse("upwards refreshes nothing", frame().isRefreshing)
+        }
+
+        // Nothing reports in: the circle goes by itself.
+        swipe(0f, 600f)
+        assertTrue(frame().isRefreshing)
+        // Without a real screen the animation of the circle never ends; its end starts the refresh.
+        all(frame()).filterIsInstance<ImageView>().first { it.parent === frame() }.let { circle ->
+            circle.javaClass.getMethod("onAnimationEnd").apply { isAccessible = true }.invoke(circle)
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
+        assertTrue("waits for the synchronisation", frame().isRefreshing)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+        assertFalse(frame().isRefreshing)
+
+        // Sideways, and a little down with it, still changes the tab.
+        swipe(600f, 120f)
+        until("1") { pager.currentItem.toString() }
         close(controller)
     }
 

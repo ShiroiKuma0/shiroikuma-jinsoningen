@@ -124,7 +124,7 @@ class TabsFragment : ScreenFragment() {
                 .setIcon(toolbarIcon(R.drawable.ic_sync, ColorRole.MENU_SYNC))
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 .setOnMenuItemClickListener {
-                    syncConnection.binder?.sync(SyncService.SyncRequest.MANUAL)
+                    syncRepositories()
                     true
                 }
 
@@ -332,6 +332,11 @@ class TabsFragment : ScreenFragment() {
     }
 
     internal fun selectUpdates() = selectUpdatesInternal(true)
+
+    /** The sync button, and a list pulled down. */
+    internal fun syncRepositories() {
+        syncConnection.binder?.sync(SyncService.SyncRequest.MANUAL)
+    }
 
     internal fun updateAll() {
         lifecycleScope.launch { syncConnection.binder?.updateAllApps() }
