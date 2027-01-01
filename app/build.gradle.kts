@@ -199,6 +199,8 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.bundles.compose)
     debugImplementation(libs.bundles.compose.debug)
+    // shiroikuma fork: the icons of the file dialog. R8 keeps only those in use.
+    implementation("androidx.compose.material:material-icons-extended")
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.bundles.test.unit)

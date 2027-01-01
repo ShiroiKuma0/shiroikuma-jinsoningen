@@ -59,9 +59,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.BackButton
+import com.looker.droidify.compose.jinsoningen.files.SkFileKind
+import com.looker.droidify.compose.jinsoningen.files.SkFiles
+import com.looker.droidify.compose.jinsoningen.files.rememberAccessPage
+import com.looker.droidify.compose.jinsoningen.files.rememberFileChoice
 import com.looker.droidify.jinsoningen.ColorRole
 import com.looker.droidify.jinsoningen.ColorSlot
 import com.looker.droidify.jinsoningen.JinsoningenFonts
+import com.looker.droidify.jinsoningen.JinsoningenUiConfig
 import com.looker.droidify.jinsoningen.JinsoningenUiState
 import com.looker.droidify.jinsoningen.LocalJinsoningenUi
 import com.looker.droidify.jinsoningen.Measure
@@ -131,6 +136,25 @@ fun JinsoningenUiScreen(onBackClick: () -> Unit) {
             // Same class of permission — "let this app work while you are not looking" — so it
             // keeps them company rather than shouting from the top of Settings.
             BatteryOptimisationRow(ui)
+
+            // -------------------------------------------------------- file dialog
+            FileDialogRows(ui)
+
+            // ------------------------------------------------------- share dialog
+            SectionHeader(ui, stringResource(R.string.fl_roles_share))
+            NavigationRow(
+                ui = ui,
+                title = stringResource(R.string.sk_share_reset),
+                summary = stringResource(R.string.sk_share_reset_note),
+                onClick = {
+                    ui.updateShareTexts(
+                        mapOf(
+                            JinsoningenUiConfig.SHARE_ORDER to "",
+                            JinsoningenUiConfig.SHARE_HIDDEN to "",
+                        ),
+                    )
+                },
+            )
 
             // ------------------------------------------------------------ colours
             SectionHeader(ui, stringResource(R.string.ui_colours))
@@ -253,7 +277,43 @@ fun JinsoningenUiScreen(onBackClick: () -> Unit) {
     }
 }
 
-/** Every colour and size of the filter look, the tab bar and the menus. */
+/** The file dialog: the access it needs, and the tag list its search reads. Its colours are among the “Filters”. */
+@Composable
+private fun FileDialogRows(ui: JinsoningenUiState) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(SkFiles.allowed) }
+    val openAccessPage = rememberAccessPage { allowed = it }
+    val chooseTagList = rememberFileChoice(SkFileKind.ORG) { uri ->
+        SkFiles.directory(uri)?.let { ui.updateTagListPath(it.path) }
+    }
+
+    SectionHeader(ui, stringResource(R.string.ui_file_dialog))
+    if (SkFiles.askable) {
+        NavigationRow(
+            ui = ui,
+            title = stringResource(R.string.sk_files_access),
+            summary = stringResource(
+                if (allowed) R.string.ui_file_access_on else R.string.ui_file_access_off,
+            ),
+            onClick = { openAccessPage(context) },
+        )
+    }
+    NavigationRow(
+        ui = ui,
+        title = stringResource(R.string.ui_tag_list),
+        summary = ui.tagListPath.ifEmpty { stringResource(R.string.ui_tag_list_none) },
+        onClick = chooseTagList,
+    )
+    if (ui.tagListPath.isNotEmpty()) {
+        NavigationRow(
+            ui = ui,
+            title = stringResource(R.string.ui_tag_list_remove),
+            onClick = { ui.updateTagListPath("") },
+        )
+    }
+}
+
+/** Every colour and size of the filter look, the tab bar, the menus, the file dialog and the share dialog. */
 @Composable
 private fun FiltersSection(ui: JinsoningenUiState) {
     SectionHeader(
@@ -677,10 +737,10 @@ private fun ColorRow(
     }
 
     if (showPicker) {
-        JinsoningenColorPickerDialog(
+        SkColorPicker(
             title = title,
-            initial = color,
-            onDismiss = { showPicker = false },
+            start = color,
+            onCancel = { showPicker = false },
             onPicked = {
                 onPick(it)
                 showPicker = false

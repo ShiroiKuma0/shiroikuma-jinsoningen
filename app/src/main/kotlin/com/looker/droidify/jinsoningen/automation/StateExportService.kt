@@ -196,14 +196,19 @@ class StateExportService : Service() {
                 writeToDirectory(File(pathOverride), payload)
             }
 
-            configuredDir.isNotBlank() -> runCatching {
-                val name = JinsoningenBackup.writeToTree(
-                    applicationContext,
-                    Uri.parse(configuredDir),
-                    payload,
-                )
-                "$configuredDir/$name"
-            }.getOrNull()
+            configuredDir.isNotBlank() -> {
+                val directory = Uri.parse(configuredDir)
+                val path = JinsoningenBackup.pathOf(directory)
+                if (path != null && !isExternalStorageManager()) {
+                    reply("ERROR:no-storage-access")
+                    return
+                }
+                runCatching {
+                    val name =
+                        JinsoningenBackup.writeToDirectory(applicationContext, directory, payload)
+                    "${path?.path ?: configuredDir}/$name"
+                }.getOrNull()
+            }
 
             else -> {
                 reply("ERROR:no-directory")

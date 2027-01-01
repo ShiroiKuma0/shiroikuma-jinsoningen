@@ -3,8 +3,6 @@ package com.looker.droidify.compose.settings
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +22,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.BackButton
+import com.looker.droidify.compose.jinsoningen.files.SkFileKind
+import com.looker.droidify.compose.jinsoningen.files.rememberFileChoice
+import com.looker.droidify.compose.jinsoningen.files.rememberJsonSaveChoice
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.cleanUpIntervals
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.localeCodesList
 import com.looker.droidify.compose.settings.components.ActionSettingItem
@@ -42,9 +43,6 @@ import com.looker.droidify.utility.common.extension.getPackageInfoCompat
 import com.looker.droidify.utility.common.extension.openLink
 import java.util.*
 import kotlin.time.Duration
-
-private const val EXPORT_MIME_TYPE = "application/json"
-private const val IMPORT_MIME_TYPE = "*/*"
 
 private const val SETTINGS_BACKUP_NAME = "shiroikuma-jinsoningen_settings"
 private const val REPO_BACKUP_NAME = "shiroikuma-jinsoningen_repos"
@@ -67,47 +65,26 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val customButtons by viewModel.customButtons.collectAsStateWithLifecycle()
 
-    val exportSettingsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
-    ) { uri -> uri?.let { viewModel.exportSettings(it) } }
-
-    val importSettingsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.importSettings(uri)
-        } else {
-            viewModel.showSnackbar(R.string.file_format_error_DESC)
-        }
-    }
-
-    val exportReposLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
-    ) { uri -> uri?.let { viewModel.exportRepos(it) } }
-
-    val importReposLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.importRepos(uri)
-        } else {
-            viewModel.showSnackbar(R.string.file_format_error_DESC)
-        }
-    }
-
-    val exportCustomButtonsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
-    ) { uri -> uri?.let { viewModel.exportCustomButtons(it) } }
-
-    val importCustomButtonsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.importCustomButtons(uri)
-        } else {
-            viewModel.showSnackbar(R.string.file_format_error_DESC)
-        }
-    }
+    // shiroikuma fork: our own file dialog in place of Android's picker, which stays the fallback.
+    val exportSettings = rememberJsonSaveChoice(
+        what = stringResource(R.string.export_settings_title),
+        name = SETTINGS_BACKUP_NAME,
+        onPicked = viewModel::exportSettings,
+    )
+    val importSettings = rememberFileChoice(SkFileKind.SETTINGS, viewModel::importSettings)
+    val exportRepos = rememberJsonSaveChoice(
+        what = stringResource(R.string.export_repos_title),
+        name = REPO_BACKUP_NAME,
+        onPicked = viewModel::exportRepos,
+    )
+    val importRepos = rememberFileChoice(SkFileKind.REPOSITORIES, viewModel::importRepos)
+    val exportCustomButtons = rememberJsonSaveChoice(
+        what = stringResource(R.string.custom_buttons_section),
+        name = CUSTOM_BUTTONS_BACKUP_NAME,
+        onPicked = viewModel::exportCustomButtons,
+    )
+    val importCustomButtons =
+        rememberFileChoice(SkFileKind.CUSTOM_BUTTONS, viewModel::importCustomButtons)
 
     Scaffold(
         topBar = {
@@ -329,7 +306,7 @@ fun SettingsScreen(
                 ActionSettingItem(
                     title = stringResource(R.string.import_settings_title),
                     description = stringResource(R.string.import_settings_DESC),
-                    onClick = { importSettingsLauncher.launch(arrayOf(IMPORT_MIME_TYPE)) },
+                    onClick = importSettings,
                 )
             }
 
@@ -337,7 +314,7 @@ fun SettingsScreen(
                 ActionSettingItem(
                     title = stringResource(R.string.export_settings_title),
                     description = stringResource(R.string.export_settings_DESC),
-                    onClick = { exportSettingsLauncher.launch(SETTINGS_BACKUP_NAME) },
+                    onClick = exportSettings,
                 )
             }
 
@@ -345,7 +322,7 @@ fun SettingsScreen(
                 ActionSettingItem(
                     title = stringResource(R.string.import_repos_title),
                     description = stringResource(R.string.import_repos_DESC),
-                    onClick = { importReposLauncher.launch(arrayOf(IMPORT_MIME_TYPE)) },
+                    onClick = importRepos,
                 )
             }
 
@@ -353,7 +330,7 @@ fun SettingsScreen(
                 ActionSettingItem(
                     title = stringResource(R.string.export_repos_title),
                     description = stringResource(R.string.export_repos_DESC),
-                    onClick = { exportReposLauncher.launch(REPO_BACKUP_NAME) },
+                    onClick = exportRepos,
                 )
             }
 
@@ -365,8 +342,8 @@ fun SettingsScreen(
                     onAddButton = viewModel::addCustomButton,
                     onUpdateButton = viewModel::updateCustomButton,
                     onRemoveButton = viewModel::removeCustomButton,
-                    onExport = { exportCustomButtonsLauncher.launch(CUSTOM_BUTTONS_BACKUP_NAME) },
-                    onImport = { importCustomButtonsLauncher.launch(arrayOf(IMPORT_MIME_TYPE)) },
+                    onExport = exportCustomButtons,
+                    onImport = importCustomButtons,
                 )
             }
 

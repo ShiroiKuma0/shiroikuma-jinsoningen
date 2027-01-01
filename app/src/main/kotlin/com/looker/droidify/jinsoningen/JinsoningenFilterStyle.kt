@@ -32,6 +32,9 @@ sealed interface RoleDefault {
     /** The accent, or that share of the way from the background to it. Always opaque. */
     data class Accent(val percent: Int = 100) : RoleDefault
     data object Ground : RoleDefault
+
+    /** The background at that opacity: what lies behind still shows through. */
+    data class Veil(val percent: Int) : RoleDefault
     data class Fixed(val argb: Int) : RoleDefault
 }
 
@@ -39,6 +42,10 @@ private const val HEAVY_GREEN = 0xFF00A550.toInt()
 private const val LIGHT_BLUE = 0xFF00B0FF.toInt()
 private const val HEAVY_BLUE = 0xFF0066FF.toInt()
 private const val ORANGE = 0xFFFF8000.toInt()
+private const val ROSE = 0xFFFF3D7F.toInt()
+private const val RED = 0xFFFF0000.toInt()
+private const val GREY = 0xFF9E9E9E.toInt()
+private const val WHITE = 0xFFFFFFFF.toInt()
 
 /** The groups the UI page lists the roles in. */
 enum class RoleGroup(@param:StringRes val label: Int) {
@@ -48,10 +55,12 @@ enum class RoleGroup(@param:StringRes val label: Int) {
     KINDS(R.string.fl_roles_kinds),
     TABS(R.string.fl_roles_tabs),
     MENUS(R.string.fl_roles_menus),
+    FILES(R.string.fl_roles_files),
+    SHARE(R.string.fl_roles_share),
 }
 
 /**
- * Every colour of the filter look, the tab bar and the menus. [key] is stored and exported: never
+ * Every colour of the filter look, the tab bar, the menus, the file dialog and the share dialog. [key] is stored and exported: never
  * rename one.
  */
 enum class ColorRole(
@@ -100,6 +109,41 @@ enum class ColorRole(
     MENU_VIEW("role_menu_view", RoleGroup.MENUS, R.string.fl_role_menu_view, RoleDefault.Accent()),
     MENU_SYNC("role_menu_sync", RoleGroup.MENUS, R.string.fl_role_menu_sync, RoleDefault.Fixed(HEAVY_GREEN)),
     MENU_SHARE("role_menu_share", RoleGroup.MENUS, R.string.fl_role_menu_share, RoleDefault.Fixed(ORANGE)),
+
+    FILE_SURROUND("role_file_surround", RoleGroup.FILES, R.string.fl_role_file_surround, RoleDefault.Veil(70)),
+    FILE_SAVE("role_file_save", RoleGroup.FILES, R.string.fl_role_file_save, RoleDefault.Fixed(ORANGE)),
+    FILE_OPEN("role_file_open", RoleGroup.FILES, R.string.fl_role_file_open, RoleDefault.Fixed(LIGHT_BLUE)),
+    FILE_DIRECTORY("role_file_directory", RoleGroup.FILES, R.string.fl_role_file_directory, RoleDefault.Fixed(HEAVY_BLUE)),
+    FILE_NAME("role_file_name", RoleGroup.FILES, R.string.fl_role_file_name, RoleDefault.Fixed(LIGHT_BLUE)),
+    FILE_BOX_FRAME("role_file_box_frame", RoleGroup.FILES, R.string.fl_role_file_box_frame, RoleDefault.Accent(70)),
+    FILE_MARK("role_file_mark", RoleGroup.FILES, R.string.fl_role_file_mark, RoleDefault.Accent()),
+    FILE_BACK("role_file_back", RoleGroup.FILES, R.string.fl_role_file_back, RoleDefault.Accent(55)),
+    FILE_TOOL("role_file_tool", RoleGroup.FILES, R.string.fl_role_file_tool, RoleDefault.Accent()),
+    FILE_ROW_LINE("role_file_row_line", RoleGroup.FILES, R.string.fl_role_file_row_line, RoleDefault.Accent(30)),
+    FILE_GRIP("role_file_grip", RoleGroup.FILES, R.string.fl_role_file_grip, RoleDefault.Accent()),
+    SEARCH_NAME("role_search_name", RoleGroup.FILES, R.string.fl_role_search_name, RoleDefault.Fixed(ROSE)),
+    SEARCH_TAGS("role_search_tags", RoleGroup.FILES, R.string.fl_role_search_tags, RoleDefault.Fixed(LIGHT_BLUE)),
+    SEARCH_REGEX("role_search_regex", RoleGroup.FILES, R.string.fl_role_search_regex, RoleDefault.Fixed(ORANGE)),
+    SEARCH_HOW("role_search_how", RoleGroup.FILES, R.string.fl_role_search_how, RoleDefault.Fixed(HEAVY_BLUE)),
+    FOUND_KINDS("role_found_kinds", RoleGroup.FILES, R.string.fl_role_found_kinds, RoleDefault.Fixed(HEAVY_BLUE)),
+    FOUND_CODES("role_found_codes", RoleGroup.FILES, R.string.fl_role_found_codes, RoleDefault.Accent()),
+    FOUND_YEARS("role_found_years", RoleGroup.FILES, R.string.fl_role_found_years, RoleDefault.Fixed(ORANGE)),
+    FOUND_DIRECTORIES("role_found_directories", RoleGroup.FILES, R.string.fl_role_found_directories, RoleDefault.Fixed(WHITE)),
+    FOUND_PICTURES("role_found_pictures", RoleGroup.FILES, R.string.fl_role_found_pictures, RoleDefault.Fixed(LIGHT_BLUE)),
+    FOUND_VIDEOS("role_found_videos", RoleGroup.FILES, R.string.fl_role_found_videos, RoleDefault.Fixed(ROSE)),
+    FOUND_AUDIO("role_found_audio", RoleGroup.FILES, R.string.fl_role_found_audio, RoleDefault.Fixed(ORANGE)),
+    FOUND_DOCUMENTS("role_found_documents", RoleGroup.FILES, R.string.fl_role_found_documents, RoleDefault.Accent()),
+    FOUND_ARCHIVES("role_found_archives", RoleGroup.FILES, R.string.fl_role_found_archives, RoleDefault.Accent(55)),
+    FOUND_APPS("role_found_apps", RoleGroup.FILES, R.string.fl_role_found_apps, RoleDefault.Fixed(RED)),
+    FOUND_OTHER("role_found_other", RoleGroup.FILES, R.string.fl_role_found_other, RoleDefault.Fixed(GREY)),
+
+    SHARE_GRIP("role_share_grip", RoleGroup.SHARE, R.string.fl_role_share_grip, RoleDefault.Accent()),
+    SHARE_LINE("role_share_line", RoleGroup.SHARE, R.string.fl_role_share_line, RoleDefault.Accent(70)),
+    SHARE_TILE("role_share_tile", RoleGroup.SHARE, R.string.fl_role_share_tile, RoleDefault.Accent(70)),
+    SHARE_SWITCH_OFF("role_share_switch_off", RoleGroup.SHARE, R.string.fl_role_share_switch_off, RoleDefault.Accent(55)),
+    SHARE_CAUTION("role_share_caution", RoleGroup.SHARE, R.string.fl_role_share_caution, RoleDefault.Fixed(ORANGE)),
+    SHARE_COUNT_TEXT("role_share_count_text", RoleGroup.SHARE, R.string.fl_role_share_count_text, RoleDefault.Accent(78)),
+    SHARE_COUNT_GROUND("role_share_count_ground", RoleGroup.SHARE, R.string.fl_role_share_count_ground, RoleDefault.Ground),
 }
 
 /** A size of the filter look, stored in hundredths of its [unit]. [key] is never renamed either. */
@@ -161,6 +205,11 @@ internal class FilterLook(private val context: Context) {
             )
 
             RoleDefault.Ground -> attr(MaterialR.attr.colorSurface)
+            is RoleDefault.Veil -> ColorUtils.setAlphaComponent(
+                attr(MaterialR.attr.colorSurface),
+                default.percent * 255 / 100,
+            )
+
             is RoleDefault.Fixed -> default.argb
         }
     }

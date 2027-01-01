@@ -170,7 +170,7 @@ class JinsoningenUiConfig(context: Context) {
     /** “Reset filter order”: lines, chips and pins as the app ships them. */
     fun resetFilterOrder() = prefs.edit {
         prefs.all.keys
-            .filter { it == KEY_FILTER_GROUPS || it == KEY_FILTER_PINS || it.startsWith(KEY_FILTER_CHIPS) }
+            .filter { it == KEY_SEARCH_FILTERS || it == KEY_FILTER_GROUPS || it == KEY_FILTER_PINS || it.startsWith(KEY_FILTER_CHIPS) }
             .forEach { remove(it) }
     }
 
@@ -186,9 +186,29 @@ class JinsoningenUiConfig(context: Context) {
 
     // ------------------------------------------------------ export directory
 
-    /** SAF tree uri of the backup directory, "" when never set. */
+    /**
+     * The backup directory, "" when never set: a real path (`file://`) from our own file dialog, or a
+     * tree uri from Android's picker.
+     */
     var exportDir: String
         get() = str(KEY_EXPORT_DIR); set(v) = putStr(KEY_EXPORT_DIR, v)
+
+    // ---------------------------------------------------------- file dialog
+
+    /** The Org file with the tags all of 白い熊's apps share, as a path; "" without one. */
+    var tagListPath: String
+        get() = str(KEY_TAG_LIST); set(v) = putStr(KEY_TAG_LIST, v)
+
+    /** Order, pins and fold-under of the filters above what a file search found, as JSON. */
+    var searchFilters: String
+        get() = str(KEY_SEARCH_FILTERS); set(v) = putStr(KEY_SEARCH_FILTERS, v)
+
+    // --------------------------------------------------------- share dialog
+
+    /** The arrangement of the share dialog, by the keys of [SHARE_TEXTS]; only what is set. */
+    var shareTexts: Map<String, String>
+        get() = SHARE_TEXTS.mapNotNull { key -> prefs.getString(key, null)?.let { key to it } }.toMap()
+        set(v) = prefs.edit { v.forEach { (key, text) -> putString(key, text) } }
 
     // ------------------------------------------------------- recent colours
 
@@ -244,17 +264,25 @@ class JinsoningenUiConfig(context: Context) {
 
     /** Back to the house black-yellow defaults. */
     fun resetToDefaults() {
-        // Neither the backup directory nor the order and pins of the filters is a look knob —
-        // resetting the theme must not lose them; the filters have a reset of their own.
+        // Neither the backup directory, the tag list, the order and pins of the filters nor the arrangement of
+        // the share dialog is a look knob — resetting the theme must not lose them; the last two have a reset
+        // of their own.
         prefs.edit {
             prefs.all.keys
-                .filterNot { it == KEY_EXPORT_DIR || it == KEY_RECENT || it.startsWith(FILTER_PREFIX) }
+                .filterNot { it == KEY_EXPORT_DIR || it == KEY_TAG_LIST || it == KEY_RECENT || it in SHARE_TEXTS || it.startsWith(FILTER_PREFIX) }
                 .forEach { remove(it) }
         }
     }
 
     companion object {
         const val PREFS = "jinsoningen_ui"
+
+        /** Of the share dialog: the order of its pills, the hidden ones, the direct targets, the edited pills. */
+        const val SHARE_ORDER = "share_order"
+        const val SHARE_HIDDEN = "share_hidden"
+        const val SHARE_LINKS = "share_links"
+        const val SHARE_EDITS = "share_edits"
+        private val SHARE_TEXTS = setOf(SHARE_ORDER, SHARE_HIDDEN, SHARE_LINKS, SHARE_EDITS)
 
         /** Pure yellow — 白い熊's yellow is never a softer shade. */
         const val YELLOW = 0xFFFFFF00.toInt()
@@ -306,7 +334,10 @@ class JinsoningenUiConfig(context: Context) {
         private const val KEY_FILTER_PINS = "filters.apps.pins"
         private const val KEY_FILTER_CHIPS = "filters.apps.chips."
 
+        private const val KEY_SEARCH_FILTERS = "filters.files.layout"
+
         private const val KEY_EXPORT_DIR = "export_dir"
+        private const val KEY_TAG_LIST = "tag_list_path"
         private const val KEY_RECENT = "recent_colors"
     }
 }

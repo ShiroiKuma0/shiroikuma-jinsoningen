@@ -101,6 +101,13 @@ class JinsoningenUiState(context: Context) {
     var exportDir by mutableStateOf(config.exportDir)
         private set
 
+    var tagListPath by mutableStateOf(config.tagListPath)
+        private set
+    var searchFilters by mutableStateOf(config.searchFilters)
+        private set
+    var shareTexts by mutableStateOf(config.shareTexts)
+        private set
+
     var recentColors by mutableStateOf(config.recentColors())
         private set
 
@@ -119,6 +126,9 @@ class JinsoningenUiState(context: Context) {
             ColorUtils.blendARGB(background, accentColor, default.percent / 100f)
 
         RoleDefault.Ground -> background
+        is RoleDefault.Veil ->
+            ColorUtils.setAlphaComponent(background, default.percent * 255 / 100)
+
         is RoleDefault.Fixed -> default.argb
     }
 
@@ -207,6 +217,7 @@ class JinsoningenUiState(context: Context) {
 
     fun resetFilterOrder() {
         config.resetFilterOrder()
+        searchFilters = config.searchFilters
         notifyChanged()
     }
 
@@ -245,6 +256,16 @@ class JinsoningenUiState(context: Context) {
 
     fun updateExportDir(uri: String) { config.exportDir = uri; exportDir = uri; notifyChanged() }
 
+    // Neither changes what a screen looks like, so no listener is told.
+    fun updateTagListPath(path: String) { config.tagListPath = path; tagListPath = path }
+    fun updateSearchFilters(layout: String) { config.searchFilters = layout; searchFilters = layout }
+
+    /** Several that belong together, in one write. */
+    fun updateShareTexts(changed: Map<String, String>) {
+        config.shareTexts = changed
+        shareTexts = shareTexts + changed
+    }
+
     fun onFontsChanged() { fontRevision++; notifyChanged() }
 
     fun resetToDefaults() {
@@ -281,6 +302,9 @@ class JinsoningenUiState(context: Context) {
         groupSpacing = config.groupSpacing
         indentStep = config.indentStep
         exportDir = config.exportDir
+        tagListPath = config.tagListPath
+        searchFilters = config.searchFilters
+        shareTexts = config.shareTexts
         recentColors = config.recentColors()
         readKnobs(knobs)
         // Imported fonts may have been replaced on disk under a memoised family.

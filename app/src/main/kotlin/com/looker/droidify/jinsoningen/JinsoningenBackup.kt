@@ -185,7 +185,26 @@ object JinsoningenBackup {
         put("categories", JSONArray(cats.map { it.id }))
     }
 
-    // ------------------------------------------------------------- SAF destination
+    // ----------------------------------------------------------------- destination
+
+    /** The backup directory as a real path; null for a tree of Android's picker. */
+    fun pathOf(directory: Uri): File? =
+        if (directory.scheme == "file") directory.path?.let(::File) else null
+
+    /** [writeToTree] for either form of the backup directory. */
+    fun writeToDirectory(context: Context, directory: Uri, bytes: ByteArray): String {
+        val path = pathOf(directory) ?: return writeToTree(context, directory, bytes)
+        val target = File(path, exportFileName())
+        val part = File(path, "${target.name}.part")
+        try {
+            part.writeBytes(bytes)
+            check(part.renameTo(target)) { context.getString(R.string.ui_directory_not_writable) }
+        } catch (failure: Exception) {
+            part.delete()
+            throw failure
+        }
+        return target.name
+    }
 
     /**
      * Writes [bytes] into the SAF tree [treeUri] **atomically**: a `.part` document first, renamed
@@ -409,8 +428,17 @@ object JinsoningenBackup {
 
     // ------------------------------------------------------- newest backup scan
 
-    /** Newest `shiroikuma-jinsoningen_*.zip` in the tree, as `name to lastModified`. */
+    /** Half-written archives carry `.part` and are never "the latest backup". */
+    private fun isBackup(name: String) = name.startsWith(FILE_PREFIX) && name.endsWith(".zip")
+
+    /** Newest `shiroikuma-jinsoningen_*.zip` in the directory, as `name to lastModified`. */
     fun newestBackup(context: Context, treeUri: Uri): Pair<String, Long>? = runCatching {
+        pathOf(treeUri)?.let { path ->
+            return@runCatching path.listFiles().orEmpty()
+                .filter { it.isFile && isBackup(it.name) }
+                .maxByOrNull { it.lastModified() }
+                ?.let { it.name to it.lastModified() }
+        }
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri,
             DocumentsContract.getTreeDocumentId(treeUri),
@@ -428,8 +456,7 @@ object JinsoningenBackup {
         )?.use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(0) ?: continue
-                // Half-written archives carry .part and are never "the latest backup".
-                if (!name.startsWith(FILE_PREFIX) || !name.endsWith(".zip")) continue
+                if (!isBackup(name)) continue
                 val modified = cursor.getLong(1)
                 val current = best
                 if (current == null || modified > current.second) best = name to modified
@@ -440,6 +467,7 @@ object JinsoningenBackup {
 
     /** The chosen directory's own display name, for the row that shows where backups go. */
     fun treeDisplayName(context: Context, treeUri: Uri): String = runCatching {
+        pathOf(treeUri)?.let { return it.path }
         val document = DocumentsContract.buildDocumentUriUsingTree(
             treeUri,
             DocumentsContract.getTreeDocumentId(treeUri),

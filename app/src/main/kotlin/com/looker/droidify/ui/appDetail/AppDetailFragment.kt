@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.SimpleItemAnimator
 import coil3.load
 import coil3.request.allowHardware
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.looker.droidify.compose.jinsoningen.share.SkShare
 import com.looker.droidify.content.ProductPreferences
 import com.looker.droidify.installer.installers.launchShizuku
 import com.looker.droidify.installer.model.InstallState
@@ -487,7 +488,8 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
                 val sendIntent = Intent(Intent.ACTION_SEND)
                     .putExtra(Intent.EXTRA_TEXT, address)
                     .setType("text/plain")
-                startActivity(Intent.createChooser(sendIntent, null))
+                // shiroikuma fork: our own share dialog, never the system's sheet.
+                SkShare.open(requireContext(), sendIntent)
             }
 
             AppDetailAdapter.Action.SOURCE -> {

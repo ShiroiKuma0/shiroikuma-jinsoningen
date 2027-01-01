@@ -7,10 +7,7 @@
 package com.looker.droidify.compose.jinsoningen
 
 import android.content.Intent
-import android.graphics.Color as AndroidColor
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,23 +21,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +51,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.looker.droidify.R
+import com.looker.droidify.compose.jinsoningen.files.SkFileKind
+import com.looker.droidify.compose.jinsoningen.files.rememberDirectoryChoice
+import com.looker.droidify.compose.jinsoningen.files.rememberFileChoice
 import com.looker.droidify.jinsoningen.JinsoningenBackup
 import com.looker.droidify.jinsoningen.JinsoningenFonts
 import com.looker.droidify.jinsoningen.JinsoningenUiState
@@ -70,140 +65,6 @@ import java.io.ByteArrayOutputStream
 
 // ------------------------------------------------------------------ colour picker
 
-/**
- * The house colour picker: a row of one-click swatches pre-filled with the colours already in
- * use, then four RGBA sliders over a live preview of exactly what they mix.
- */
-@Composable
-fun JinsoningenColorPickerDialog(
-    title: String,
-    initial: Int,
-    onDismiss: () -> Unit,
-    onPicked: (Int) -> Unit,
-) {
-    val ui = LocalJinsoningenUi.current
-    var alpha by remember { mutableIntStateOf(AndroidColor.alpha(initial)) }
-    var red by remember { mutableIntStateOf(AndroidColor.red(initial)) }
-    var green by remember { mutableIntStateOf(AndroidColor.green(initial)) }
-    var blue by remember { mutableIntStateOf(AndroidColor.blue(initial)) }
-
-    val current = AndroidColor.argb(alpha, red, green, blue)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(ui.surface),
-        title = {
-            Text(text = title, color = Color(ui.accentColor), fontWeight = FontWeight.Bold)
-        },
-        text = {
-            Column {
-                // One-click swatches: what was picked before, newest first.
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(ui.recentColors) { swatch ->
-                        Box(
-                            Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(ui.cornerRadius.dp))
-                                .background(Color(swatch))
-                                .border(
-                                    width = if (swatch == current) 3.dp else 1.dp,
-                                    color = Color(ui.borderColor),
-                                    shape = RoundedCornerShape(ui.cornerRadius.dp),
-                                )
-                                .clickable {
-                                    alpha = AndroidColor.alpha(swatch)
-                                    red = AndroidColor.red(swatch)
-                                    green = AndroidColor.green(swatch)
-                                    blue = AndroidColor.blue(swatch)
-                                },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-
-                // Live preview of the mix, over the app background so alpha reads honestly.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(ui.cornerRadius.dp))
-                        .background(Color(ui.background))
-                        .border(
-                            1.dp,
-                            Color(ui.borderColor),
-                            RoundedCornerShape(ui.cornerRadius.dp),
-                        ),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .background(Color(current)),
-                    )
-                }
-                Text(
-                    text = "#%08X".format(current),
-                    color = Color(ui.textColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    textAlign = TextAlign.Center,
-                )
-
-                ChannelSlider(ui, "A", alpha) { alpha = it }
-                ChannelSlider(ui, "R", red) { red = it }
-                ChannelSlider(ui, "G", green) { green = it }
-                ChannelSlider(ui, "B", blue) { blue = it }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onPicked(current) }) {
-                Text(stringResource(R.string.ok), color = Color(ui.accentColor))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel), color = Color(ui.textDimColor))
-            }
-        },
-    )
-}
-
-@Composable
-private fun ChannelSlider(
-    ui: JinsoningenUiState,
-    name: String,
-    value: Int,
-    onChange: (Int) -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = name,
-            color = Color(ui.accentColor),
-            modifier = Modifier.width(20.dp),
-            fontSize = ui.fontSize.sp,
-        )
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.toInt()) },
-            valueRange = 0f..255f,
-            modifier = Modifier.weight(1f),
-            colors = SliderDefaults.colors(
-                thumbColor = Color(ui.accentColor),
-                activeTrackColor = Color(ui.accentColor),
-                inactiveTrackColor = Color(ui.textDimColor).copy(alpha = 0.4f),
-            ),
-        )
-        Text(
-            text = value.toString(),
-            color = Color(ui.textColor),
-            modifier = Modifier.width(36.dp),
-            textAlign = TextAlign.End,
-            fontSize = ui.labelSize.sp,
-        )
-    }
-}
-
 // -------------------------------------------------------------------- font picker
 
 /** Every candidate font drawn in its own glyphs — you pick a font by looking at it. */
@@ -213,14 +74,10 @@ fun JinsoningenFontPickerDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val options = remember(ui.fontRevision) { JinsoningenFonts.available(context) }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val id = JinsoningenFonts.import(context, uri)
-            ui.onFontsChanged()
-            if (id != null) ui.updateFontFamily(id)
-        }
+    val importFont = rememberFileChoice(SkFileKind.FONT) { uri ->
+        val id = JinsoningenFonts.import(context, uri)
+        ui.onFontsChanged()
+        if (id != null) ui.updateFontFamily(id)
     }
 
     AlertDialog(
@@ -274,9 +131,7 @@ fun JinsoningenFontPickerDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                onClick = {
-                    importLauncher.launch(arrayOf("font/*", "application/octet-stream", "*/*"))
-                },
+                onClick = importFont,
             ) {
                 Text(stringResource(R.string.ui_font_import), color = Color(ui.accentColor))
             }
@@ -317,22 +172,21 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
         }
     }
 
-    val dirLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree(),
-    ) { uri: Uri? ->
-        if (uri != null) {
+    val chooseDirectory = rememberDirectoryChoice(
+        what = stringResource(R.string.ui_backup_directory),
+        start = { ui.exportDir.takeIf { it.isNotBlank() }?.let(Uri::parse) },
+    ) { uri ->
+        // A real path needs no grant; a tree of Android's picker does.
+        if (uri.scheme == "content") {
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
-            ui.updateExportDir(uri.toString())
         }
+        ui.updateExportDir(uri.toString())
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val importBackup = rememberFileChoice(SkFileKind.BACKUP) { uri ->
         val selected = checks.filterValues { it }.keys
         scope.launch {
             info = runCatching {
@@ -393,7 +247,7 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                             Color(if (dirUnset) ui.warnColor else ui.borderColor),
                             RoundedCornerShape(ui.cornerRadius.dp),
                         )
-                        .clickable { dirLauncher.launch(null) }
+                        .clickable(onClick = chooseDirectory)
                         .padding(10.dp),
                 ) {
                     Column {
@@ -469,9 +323,7 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                                     success = false,
                                 )
                             } else {
-                                importLauncher.launch(
-                                    arrayOf("application/zip", "application/octet-stream", "*/*"),
-                                )
+                                importBackup()
                             }
                         }
                         PillButton(ui, stringResource(R.string.ui_export)) {
@@ -495,7 +347,7 @@ fun JinsoningenExportImportPanel(onDismiss: () -> Unit, onFinishedAndClose: () -
                                             JinsoningenBackup.writeZip(context, selected, out)
                                         }.toByteArray()
                                         val name = withContext(Dispatchers.IO) {
-                                            JinsoningenBackup.writeToTree(
+                                            JinsoningenBackup.writeToDirectory(
                                                 context,
                                                 Uri.parse(ui.exportDir),
                                                 bytes,

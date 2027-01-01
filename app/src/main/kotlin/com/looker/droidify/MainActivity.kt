@@ -1,6 +1,7 @@
 package com.looker.droidify
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
@@ -17,6 +18,14 @@ import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.R as MaterialR
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import com.looker.droidify.compose.jinsoningen.files.SkAccessAtStart
+import com.looker.droidify.compose.jinsoningen.files.startedByHand
+import com.looker.droidify.compose.jinsoningen.share.SkShareHost
+import com.looker.droidify.compose.theme.DroidifyTheme
 import com.looker.droidify.database.CursorOwner
 import com.looker.droidify.datastore.SettingsRepository
 import com.looker.droidify.datastore.extension.getThemeRes
@@ -58,10 +67,18 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val STATE_FRAGMENT_STACK = "fragmentStack"
         const val ACTION_UPDATES = "${BuildConfig.APPLICATION_ID}.intent.action.UPDATES"
+
+        /** shiroikuma fork: whether this process has shown the main screen already. */
+        private var shown = false
     }
 
+    /** shiroikuma fork: one question at a time — the access to all files after the notifications. */
+    private var notificationsSettled by mutableStateOf(false)
+
     private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            notificationsSettled = true
+        }
 
     @Parcelize
     private class FragmentStackItem(
@@ -167,7 +184,22 @@ class MainActivity : AppCompatActivity() {
             ),
         )
 
-        requestNotificationPermission(request = notificationPermission::launch)
+        var asksForNotifications = false
+        requestNotificationPermission(
+            request = {
+                asksForNotifications = true
+                notificationPermission.launch(it)
+            },
+        )
+        if (!asksForNotifications) notificationsSettled = true
+        addHouseDialogs(
+            startedByHand = startedByHand(
+                anew = savedInstanceState != null,
+                firstInProcess = !shown,
+                action = intent?.action,
+            ),
+        )
+        shown = true
 
         supportFragmentManager.addFragmentOnAttachListener { _, _ ->
             hideKeyboard()
@@ -229,6 +261,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         backHandler()
+    }
+
+    /**
+     * shiroikuma fork: the dialogs that belong to no one screen — the share dialog, and the request
+     * for the access to all files. The view itself is empty and takes no touch.
+     */
+    private fun addHouseDialogs(startedByHand: Boolean) {
+        val host = ComposeView(this).apply {
+            setContent {
+                DroidifyTheme {
+                    SkShareHost()
+                    if (startedByHand && notificationsSettled) SkAccessAtStart()
+                }
+            }
+        }
+        addContentView(host, ViewGroup.LayoutParams(0, 0))
+    }
+
+    /**
+     * shiroikuma fork: folding, unfolding and turning make no new Activity (see the manifest), so
+     * that an open dialog stays with everything entered. What the lists measured by the old width
+     * is measured again.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        uiChangeListener()
     }
 
     override fun onDestroy() {
